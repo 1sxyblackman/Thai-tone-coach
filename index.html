@@ -1,0 +1,1037 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Thai Tone Coach</title>
+<meta name="theme-color" content="#25224a">
+<meta name="description" content="Practice the five Thai tones with live pitch feedback, listening drills, flashcards and trip phrases.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai+Looped:wght@400;500;600;700&family=Kanit:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning tool: calm, clear, encouraging
+   IDEA a tone "score sheet": five coloured pitch lanes, framed by the Thai flag's stripes
+   PICTURE the live pitch lane on Speak; the five tone contours with your scores on Today
+   COLOUR white ground, deep indigo band, the five tone colours carry the meaning, flag stripe
+   TYPE Kanit headings; IBM Plex Sans Thai Looped for text and Thai (looped letters are easier to learn)
+   LAYOUT laptop: main work + side panel; phone: one column, picture first */
+:root{--bg:#ffffff;--ink:#1c1b24;--muted:#57546a;--line:#e2dfea;--panel:#f6f5fa;--band:#25224a;--brand:#25224a;--brand-ink:#ffffff;--ok:#0b7a4b;--bad:#cc1557;--warn:#9a5a00;
+--t-mid:#1f6fb2;--t-low:#6a45c7;--t-falling:#c93d20;--t-high:#a66700;--t-rising:#157f49}
+@media (prefers-color-scheme: dark){:root{--bg:#121119;--ink:#f1eff7;--muted:#aaa6ba;--line:#2e2c3c;--panel:#1b1a25;--band:#1a1836;--brand:#a29dff;--brand-ink:#15132b;--ok:#3fd08f;--bad:#ff5f95;--warn:#ffb54a;
+--t-mid:#5eaaf0;--t-low:#ac90ff;--t-falling:#ff7d5c;--t-high:#ffbf40;--t-rising:#47d28b}}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "IBM Plex Sans Thai Looped",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Kanit,"IBM Plex Sans Thai Looped",system-ui,sans-serif;font-weight:600;line-height:1.15;letter-spacing:-.01em;margin:0}
+h2{font-size:clamp(26px,3vw,32px)}
+h3{font-size:20px;margin-bottom:8px}
+p{margin:8px 0}
+button,input,select{font:inherit;color:inherit}
+[hidden]{display:none!important}
+.top{background:var(--band);color:#fff}
+.navbar{position:sticky;top:0;z-index:20;background:var(--band)}
+.top-in{max-width:1240px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 18px;padding:12px max(4vw,16px) 6px}
+.top h1{font-size:25px}
+.stats{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:15px;color:#d8d5ff}
+.stats b{color:#fff}
+.topbtns{display:flex;gap:8px;flex-wrap:wrap}
+.hbtn{font-weight:600;font-size:15px;color:#fff;background:transparent;border:1.5px solid rgba(255,255,255,.5);border-radius:999px;padding:9px 15px;min-height:42px;cursor:pointer}
+.hbtn:hover{border-color:#fff}
+.hbtn[aria-pressed=true]{background:#fff;color:#25224a;border-color:#fff}
+.hbtn.on{background:#ffd34d;color:#2a2205;border-color:#ffd34d}
+.tabs{max-width:1240px;margin:0 auto;display:flex;gap:4px;padding:4px max(4vw,16px) 10px;overflow-x:auto;scrollbar-width:none}
+.tab-btn{font:600 17px/1 Kanit,system-ui,sans-serif;color:#d8d5ff;background:transparent;border:0;border-radius:10px;padding:11px 15px;cursor:pointer;white-space:nowrap}
+.tab-btn:hover{color:#fff}
+.tab-btn[aria-selected=true]{background:#fff;color:#25224a}
+.flag{height:10px;background:linear-gradient(#a51931 0 16.6%,#f4f5f8 16.6% 33.3%,#2d2a4a 33.3% 66.6%,#f4f5f8 66.6% 83.3%,#a51931 83.3%)}
+.wrap{max-width:1240px;margin:0 auto;padding:24px max(4vw,16px) 64px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px}
+.sub{color:var(--muted);font-size:15px}
+.lead{font-size:18px}
+.btn{font-weight:600;font-size:16px;min-height:44px;padding:9px 16px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none}
+.btn:hover{border-color:var(--ink)}
+.btn.primary{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
+.btn.danger{color:var(--bad);border-color:var(--bad)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btnrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.center{text-align:center;justify-content:center}
+.seg{display:inline-flex;flex-wrap:wrap;border:1.5px solid var(--line);border-radius:12px;overflow:hidden;background:var(--bg)}
+.seg button{border:0;background:transparent;padding:9px 13px;font-weight:600;font-size:15px;min-height:42px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.tag{display:inline-flex;align-items:center;gap:4px;font-size:14px;font-weight:700;padding:2px 10px;border-radius:999px;border:1.5px solid currentColor;white-space:nowrap}
+.t-mid{color:var(--t-mid)}.t-low{color:var(--t-low)}.t-falling{color:var(--t-falling)}.t-high{color:var(--t-high)}.t-rising{color:var(--t-rising)}
+.th-xl{font-size:clamp(52px,9vw,84px);line-height:1.45;font-weight:600}
+.th-l{font-size:clamp(30px,5vw,40px);line-height:1.5;font-weight:600}
+.th-m{font-size:26px;line-height:1.5;font-weight:600}
+.rom{font-size:20px;font-weight:600;letter-spacing:.01em}
+.rom .hy{color:var(--muted);font-weight:400}
+.ticon{width:64px;height:38px;display:block}
+.tbase{stroke:var(--line);stroke-width:2}
+.toast{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:600;z-index:50;max-width:min(92vw,560px);box-shadow:0 6px 24px rgba(0,0,0,.25)}
+/* Today */
+.today-grid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:18px;align-items:start}
+.col{display:grid;gap:18px}
+.five{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:14px}
+.tcol{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:10px 8px 12px;text-align:center}
+.tcol .nm{font:600 18px/1.1 Kanit,sans-serif;color:var(--tc)}
+.tcol .thn{font-size:15px;color:var(--muted)}
+.tcol svg{width:100%;height:auto;margin:6px 0}
+.meter{margin-top:6px;text-align:left}
+.meter .lab{display:flex;justify-content:space-between;gap:4px;font-size:14px;color:var(--muted)}
+.meter .lab b{color:var(--ink)}
+.bar{height:7px;background:var(--line);border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--tc)}
+.plan-list{list-style:none;margin:8px 0 0;padding:0}
+.plan-list li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.plan-list li:first-child{border-top:0}
+.plan-list .pt{font-weight:600}
+.goal{margin-top:12px}
+.goal .bar{height:10px}
+.goal .bar i{background:var(--brand)}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:18px}
+.hist{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:5px;align-items:end;height:130px;margin-top:8px}
+.hist div{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;gap:4px}
+.hist i{display:block;width:100%;background:var(--brand);opacity:.85;border-radius:4px 4px 0 0;min-height:3px}
+.hist div.today i{opacity:1;background:var(--t-rising)}
+.hist span{font-size:13px;color:var(--muted)}
+.setup{list-style:none;margin:6px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px 24px}
+.setup li{padding:4px 0}
+.setup .st{font-weight:700}
+.setup .yes{color:var(--ok)}
+.setup .no{color:var(--warn)}
+details.panel{margin-top:18px}
+details summary{cursor:pointer;font:600 19px Kanit,sans-serif}
+.set-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:14px;align-items:start}
+.set-grid label.f{display:flex;flex-direction:column;gap:6px;font-weight:600}
+select,input[type=number],input[type=search]{font-size:16px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);min-height:44px}
+/* Speak */
+.backbar{margin-bottom:12px}
+.speak-grid{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:18px;align-items:start}
+.side{display:grid;gap:18px}
+.thead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:8px 16px}
+.thead .en{color:var(--muted)}
+.fig{position:relative;height:clamp(250px,40vh,360px);border-radius:12px;background:var(--bg);border:1px solid var(--line);margin-top:10px;touch-action:manipulation}
+.fig.small{height:230px}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%}
+.fig-msg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--panel);border:1px solid var(--line);padding:10px 16px;border-radius:12px;font-weight:600;text-align:center;pointer-events:none;width:max-content;max-width:86%}
+.livehz{font-size:14px;color:var(--muted);text-align:right;margin-top:4px;min-height:1.5em}
+.score-row{display:flex;gap:16px;align-items:center;margin-top:10px}
+.score-big{font:600 clamp(46px,6vw,62px)/1 Kanit,sans-serif;min-width:2.4em;text-align:center}
+.fb{font-size:17px;font-weight:600}
+.dots{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.dots span{font-size:13px;font-weight:700;border-radius:999px;padding:1px 8px;border:1.5px solid currentColor}
+.stepper{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.step{border:2px solid var(--line);border-radius:12px;padding:6px 12px;background:var(--bg);cursor:pointer;display:flex;flex-direction:column;align-items:center;line-height:1.3}
+.step .r{font-weight:700;font-size:18px}
+.step small{font-size:13px;color:var(--muted)}
+.step.cur{border-color:var(--ink);box-shadow:0 0 0 2px var(--ink) inset}
+.tone-pick{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.tone-pick button{border:2px solid var(--line);background:var(--bg);border-radius:12px;padding:6px 2px;cursor:pointer;display:flex;flex-direction:column;align-items:center;font-weight:700;font-size:14px}
+.tone-pick button[aria-pressed=true]{border-color:currentColor}
+.tone-pick svg{width:100%;max-width:56px;height:auto}
+.cue{margin-top:10px;font-size:16px}
+.cal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
+.calc{background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:10px 6px;text-align:center;display:flex;flex-direction:column}
+.calc .btn{margin-top:auto}
+.calc.done{border-color:var(--ok)}
+.calc .cl{font-size:14px;font-weight:600;line-height:1.3}
+.calc b{display:block;font:600 22px Kanit,sans-serif;margin:4px 0}
+.calc .btn{width:100%;padding:8px 4px;font-size:15px}
+.prog{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin:6px 0}
+.prog i{display:block;height:100%;width:0;background:var(--ok)}
+.linkbtn{background:none;border:0;color:var(--muted);text-decoration:underline;cursor:pointer;padding:8px 0;font-size:15px}
+/* Drills */
+.dmenu{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.dmenu button{font-weight:600;font-size:16px;min-height:44px;padding:9px 15px;border-radius:999px;border:1.5px solid var(--line);background:var(--bg);cursor:pointer}
+.dmenu button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.dh{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:6px 16px;margin-bottom:6px}
+.meta{color:var(--muted);font-size:15px}
+.choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:14px}
+.choices.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.choice{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:12px 8px;border:2px solid var(--line);border-radius:14px;background:var(--bg);font-weight:700;font-size:17px;min-height:84px;cursor:pointer;text-align:center}
+.choice:hover{border-color:var(--ink)}
+.choice.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 13%,var(--bg))}
+.choice.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 11%,var(--bg))}
+.choice:disabled{cursor:default}
+.choice .th-m{font-size:24px}
+.reveal{margin-top:16px;padding:14px 16px;border-radius:14px;background:var(--bg);border:1px solid var(--line)}
+.rv{font-weight:700;font-size:18px}
+.rv.ok{color:var(--ok)}.rv.no{color:var(--bad)}
+.say-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:20px;align-items:start}
+.intro-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:12px}
+.intro-grid button{text-align:left;background:var(--bg);border:1.5px solid var(--line);border-radius:14px;padding:14px;cursor:pointer}
+.intro-grid button:hover{border-color:var(--ink)}
+.intro-grid b{display:block;font:600 19px Kanit,sans-serif;margin-bottom:2px}
+.flash{text-align:center;padding:18px 8px;border:1px solid var(--line);border-radius:14px;background:var(--bg);margin-top:14px}
+.sumgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:10px}
+.sumgrid div{text-align:center;border:1.5px solid var(--line);border-radius:12px;padding:8px 4px;font-weight:700}
+.pb-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.pb-row input{width:9em}
+/* Learn & phrases */
+.subnav{margin-bottom:16px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px;margin-top:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;justify-content:space-between;gap:8px}
+.card .top2{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.card .btnrow{margin-top:6px}
+.card .btn{padding:8px 12px;font-size:15px}
+.note{font-size:15px;color:var(--muted)}
+.big-icon{width:100%;max-width:220px;height:auto;display:block;margin:4px 0}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.toolbar input{flex:1 1 220px}
+.scroll{overflow-x:auto}
+table.rules{border-collapse:collapse;min-width:680px;width:100%;background:var(--bg)}
+table.rules th,table.rules td{border:1px solid var(--line);padding:9px 10px;text-align:center;font-size:16px}
+table.rules th{background:var(--panel)}
+table.rules td b{font-weight:700}
+.mnem{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin-top:14px}
+.wordrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.wordrow:first-of-type{border-top:0}
+.phr-top{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px;align-items:start;margin-bottom:18px}
+.pbout{margin-top:12px}
+.sylchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.sylchip{display:flex;flex-direction:column;align-items:center;border:1.5px solid currentColor;border-radius:10px;padding:2px 9px;line-height:1.35}
+.sylchip .t{font-size:20px;font-weight:600;color:var(--ink)}
+.sylchip .r{font-size:15px;font-weight:700}
+.legend{display:grid;gap:6px;margin-top:8px}
+.legend div{display:flex;align-items:center;gap:10px}
+.legend svg{width:56px;height:34px}
+@media (max-width:900px){.today-grid,.speak-grid,.phr-top{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:700px){.row2,.say-grid{grid-template-columns:minmax(0,1fr)}.top h1{font-size:22px}}
+@media (max-width:520px){.five{gap:5px}.tcol{padding:8px 3px 10px}.tcol .nm{font-size:16px}.tcol .thn{display:none}.meter .lab{flex-direction:column;gap:0}.tab-btn{padding:10px 11px;font-size:16px}.wrap{padding-top:18px}.panel{padding:14px}.sumgrid{grid-template-columns:repeat(3,minmax(0,1fr))}.dmenu{gap:6px}.dmenu button{font-size:15px;padding:7px 12px;min-height:40px}.top-in{padding-top:10px}.choices.three .choice{font-size:15px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-in">
+    <div>
+      <h1>Thai Tone Coach</h1>
+      <div class="stats" aria-live="polite">
+        <span><b id="stStreak">0</b> day streak</span>
+        <span><b id="stXP">0</b> XP · <span id="stRank">Beginner</span></span>
+        <span><b id="stMin">0</b> of <span id="stGoal">10</span> min today</span>
+      </div>
+    </div>
+    <div class="topbtns">
+      <button class="hbtn" id="installBtn" hidden>Install app</button>
+      <button class="hbtn" id="slowBtn" aria-pressed="false">Slow audio</button>
+      <button class="hbtn" id="micBtn">Turn on mic</button>
+    </div>
+  </div>
+</header>
+<div class="navbar">
+  <nav class="tabs" role="tablist" aria-label="Sections">
+    <button class="tab-btn" role="tab" data-tab="today" aria-selected="true">Today</button>
+    <button class="tab-btn" role="tab" data-tab="speak" aria-selected="false">Speak</button>
+    <button class="tab-btn" role="tab" data-tab="drills" aria-selected="false">Drills</button>
+    <button class="tab-btn" role="tab" data-tab="learn" aria-selected="false">Learn</button>
+    <button class="tab-btn" role="tab" data-tab="phrases" aria-selected="false">Phrases</button>
+  </nav>
+  <div class="flag" aria-hidden="true"></div>
+</div>
+
+<main>
+<!-- TODAY -->
+<section class="tab" id="tab-today">
+  <div class="wrap">
+    <div class="today-grid">
+      <div class="col">
+        <div class="panel">
+          <h2>Your five tones</h2>
+          <p class="sub">Ear: how often you pick the tone you hear. Say: how closely your voice follows the tone's pitch. Both use your last 12 tries.</p>
+          <div class="five" id="five"></div>
+        </div>
+        <div class="panel"><h3>Practice minutes, last 14 days</h3><div class="hist" id="hist"></div></div>
+      </div>
+      <div class="col">
+        <div class="panel">
+          <h2>Today's plan</h2>
+          <ol class="plan-list" id="plan"></ol>
+          <div class="goal"><div class="sub" id="goalText"></div><div class="bar"><i id="goalFill" style="width:0"></i></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="panel" style="margin-top:18px"><h3>Setup check</h3><ul class="setup" id="setup"></ul></div>
+    <details class="panel" id="settings">
+      <summary>Settings and backup</summary>
+      <div class="set-grid">
+        <label class="f">Daily goal
+          <select id="goalSel"><option value="5">5 minutes</option><option value="10">10 minutes</option><option value="15">15 minutes</option><option value="20">20 minutes</option><option value="30">30 minutes</option></select>
+        </label>
+        <label class="f">Thai voice
+          <select id="voiceSel"></select>
+        </label>
+        <div>
+          <div style="font-weight:600;margin-bottom:6px">Backup</div>
+          <div class="btnrow" style="margin-top:0">
+            <button class="btn" id="bkDown">Download backup</button>
+            <label class="btn" for="bkFile">Restore backup</label>
+            <input type="file" id="bkFile" accept=".json,application/json" hidden>
+          </div>
+        </div>
+        <div>
+          <div style="font-weight:600;margin-bottom:6px">Start over</div>
+          <button class="btn danger" id="rstBtn">Reset all progress</button>
+          <div id="rstAsk" hidden><p>This erases XP, scores, flashcard schedule and history. Your voice range is kept.</p><div class="btnrow"><button class="btn danger" id="rstYes">Yes, erase it</button><button class="btn" id="rstNo">Cancel</button></div></div>
+        </div>
+      </div>
+      <p class="sub">Progress is saved on this device, in this browser. To move it to another device, download a backup here and restore it there.</p>
+    </details>
+  </div>
+</section>
+
+<!-- SPEAK -->
+<section class="tab" id="tab-speak" hidden>
+  <div class="wrap">
+    <div class="backbar" id="backBar" hidden><button class="btn" id="backBtn">Back</button></div>
+    <div class="speak-grid">
+      <div class="panel">
+        <div class="thead">
+          <div>
+            <div class="th-l" id="tgtThai">กา</div>
+            <div class="rom" id="tgtRom"></div>
+            <div class="en" id="tgtEn"></div>
+          </div>
+          <div id="tgtTone"></div>
+        </div>
+        <div class="stepper" id="stepper" hidden></div>
+        <div class="fig" id="trainFig"><canvas id="trainCanvas"></canvas><div class="fig-msg" id="trainMsg">Turn on the mic, then say it.</div></div>
+        <div class="livehz" id="liveHz"></div>
+        <div class="score-row">
+          <div class="score-big" id="trainScore">–</div>
+          <div>
+            <div class="fb" id="trainFb">Say one syllable. The trace freezes when you stop.</div>
+            <div class="sub" id="trainSub"></div>
+            <div class="dots" id="trainDots"></div>
+          </div>
+        </div>
+        <div class="btnrow">
+          <button class="btn" id="tHear">Hear it</button>
+          <button class="btn" id="tShape">Hear the pitch shape</button>
+          <button class="btn primary" id="tMic">Turn on mic</button>
+          <button class="btn" id="tAgain" hidden>Start phrase again</button>
+        </div>
+      </div>
+      <aside class="side">
+        <div class="panel">
+          <h3>Pick a tone</h3>
+          <div class="tone-pick" id="tonePick"></div>
+          <div class="cue" id="tCue"></div>
+        </div>
+        <div class="panel">
+          <h3>Trace</h3>
+          <div class="seg" id="modeSeg"><button data-mode="syl" aria-pressed="true">One syllable</button><button data-mode="free" aria-pressed="false">Free view</button></div>
+          <p class="sub" style="margin-top:10px">Lane width</p>
+          <div class="seg" id="laneSeg"><button data-lane="easy" aria-pressed="false">Easy</button><button data-lane="normal" aria-pressed="true">Normal</button><button data-lane="strict" aria-pressed="false">Strict</button></div>
+        </div>
+        <div class="panel" id="calPanel">
+          <h3>Your voice range</h3>
+          <p class="sub">Tap a button, then hold that sound steadily until the bar fills (3 seconds): your lowest comfortable hum, your normal "uh-huh" voice, and a high call like "Hey!". The lanes then fit your voice.</p>
+          <div class="cal">
+            <div class="calc" id="calc-low"><div class="cl">Lowest hum</div><b id="cal-low">–</b><div class="prog"><i></i></div><button class="btn" data-cal="low">Hold</button></div>
+            <div class="calc" id="calc-mid"><div class="cl">Normal voice</div><b id="cal-mid">–</b><div class="prog"><i></i></div><button class="btn" data-cal="mid">Hold</button></div>
+            <div class="calc" id="calc-high"><div class="cl">High "Hey!"</div><b id="cal-high">–</b><div class="prog"><i></i></div><button class="btn" data-cal="high">Hold</button></div>
+          </div>
+          <div class="sub" id="calMsg"></div>
+          <button class="linkbtn" id="calReset">Reset to default range</button>
+        </div>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<!-- DRILLS -->
+<section class="tab" id="tab-drills" hidden>
+  <div class="wrap">
+    <div class="dmenu" id="dmenu">
+      <button data-drill="ear" aria-pressed="false">Which tone?</button>
+      <button data-drill="word" aria-pressed="false">Which word?</button>
+      <button data-drill="say" aria-pressed="false">Say it</button>
+      <button data-drill="cls" aria-pressed="false">Letter classes</button>
+      <button data-drill="price" aria-pressed="false">Prices by ear</button>
+      <button data-drill="cards" aria-pressed="false">Flashcards</button>
+      <button data-drill="check" aria-pressed="false">Quick ear check</button>
+    </div>
+    <div class="panel" id="dbox"></div>
+  </div>
+</section>
+
+<!-- LEARN -->
+<section class="tab" id="tab-learn" hidden>
+  <div class="wrap">
+    <div class="seg subnav" id="learnNav">
+      <button data-learn="tones" aria-pressed="true">The 5 tones</button>
+      <button data-learn="rules" aria-pressed="false">Tone rules</button>
+      <button data-learn="numbers" aria-pressed="false">Numbers</button>
+      <button data-learn="letters" aria-pressed="false">44 letters</button>
+      <button data-learn="sets" aria-pressed="false">Tone sets</button>
+    </div>
+    <div id="lbox"></div>
+  </div>
+</section>
+
+<!-- PHRASES -->
+<section class="tab" id="tab-phrases" hidden>
+  <div class="wrap">
+    <div class="phr-top">
+      <div class="panel">
+        <h2>Price builder</h2>
+        <p class="sub">Type any amount in baht, or roll a random one. Each syllable is coloured by its tone.</p>
+        <form class="pb-row" id="pbForm">
+          <input id="pbIn" type="number" inputmode="numeric" min="0" max="999999" value="345" aria-label="Amount in baht">
+          <span>baht</span>
+          <button class="btn" type="button" id="pbRand">Random price</button>
+        </form>
+        <div class="pbout" id="pbOut"></div>
+      </div>
+      <div class="panel">
+        <h3>Tone colours</h3>
+        <div class="legend" id="legend"></div>
+        <p class="note">ครับ (khráp) is the polite ending for men. In everyday Bangkok speech it often sounds like "kháp". Either way, keep it high.</p>
+      </div>
+    </div>
+    <div class="seg" id="phCats">
+      <button data-cat="all" aria-pressed="true">All</button>
+      <button data-cat="basics" aria-pressed="false">Polite basics</button>
+      <button data-cat="shop" aria-pressed="false">Shopping</button>
+      <button data-cat="food" aria-pressed="false">Food and drink</button>
+      <button data-cat="go" aria-pressed="false">Getting around</button>
+    </div>
+    <div class="cards" id="phGrid"></div>
+  </div>
+</section>
+</main>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+{
+'use strict';
+// ---------- helpers ----------
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const dstr=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>dstr(new Date());
+const addDays=(s,n)=>{const[y,m,d]=s.split('-').map(Number);return dstr(new Date(y,m-1,d+n));};
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const avg=a=>a.reduce((x,y)=>x+y,0)/a.length;
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const fmt=n=>Number(n).toLocaleString('en-US');
+function wpick(items,wf){const ws=items.map(wf);let t=ws.reduce((a,b)=>a+b,0)*Math.random();for(let i=0;i<items.length;i++){t-=ws[i];if(t<=0)return items[i];}return items[items.length-1];}
+
+// ---------- tones ----------
+const TK=['mid','low','falling','high','rising'];
+const TONES={
+  mid:{name:'Mid',th:'สามัญ',thr:'sǎa-man',curve:[.05,.05,.03,0,-.04,-.08,-.12],
+    how:'Level and relaxed, right at your normal speaking pitch. It drifts down only slightly at the end.',
+    like:'A calm, bored "uh-huh" with no lift.',
+    body:'Loose jaw and shoulders. Let the buzz sit in your chest. Don\'t push it up or let it sag.',ex:['กา','gaa','crow']},
+  low:{name:'Low',th:'เอก',thr:'èek',curve:[-.25,-.4,-.52,-.62,-.7,-.76,-.8],
+    how:'Starts a little below normal and sinks lower, staying low to the end.',
+    like:'A flat, final "done." at the end of a sentence.',
+    body:'Tuck your chin a little and press the sound down toward your breastbone. Don\'t let it bounce up at the end.',ex:['สี่','sìi','four']},
+  falling:{name:'Falling',th:'โท',thr:'thoo',curve:[.5,.68,.66,.42,.02,-.38,-.62],
+    how:'Starts high (often lifting a touch), then drops steeply to the bottom.',
+    like:'A firm "No!" or calling "Hey!" to someone.',
+    body:'Start bright, as if tossing a ball from eye level, then let the tension go so the sound drops into your chest.',ex:['ห้า','hâa','five']},
+  high:{name:'High',th:'ตรี',thr:'dtrii',curve:[.15,.15,.22,.34,.48,.6,.68],
+    how:'Starts around normal-to-high and keeps climbing, with a slightly tense, bright sound.',
+    like:'A surprised "Oh?!"',
+    body:'Lift the back of your mouth like the start of a yawn and feel the buzz behind your upper teeth.',ex:['ม้า','máa','horse']},
+  rising:{name:'Rising',th:'จัตวา',thr:'jàt-dtà-waa',curve:[-.28,-.48,-.56,-.48,-.18,.24,.6],
+    how:'Dips low first, then swoops up at the end.',
+    like:'A doubtful "Hmm?" when you don\'t believe someone.',
+    body:'Drop into your chest for the first half, then lift your eyebrows and slide the sound up.',ex:['สาม','sǎam','three']}
+};
+function toneOf(r){const n=r.normalize('NFD');if(/̀/.test(n))return'low';if(/̂/.test(n))return'falling';if(/́/.test(n))return'high';if(/̌/.test(n))return'rising';return'mid';}
+function sylls(th,rom){const tw=th.split(' '),rw=rom.split(' '),out=[];rw.forEach((w,i)=>{const ps=w.split('-');ps.forEach((p,j)=>out.push({r:p,t:toneOf(p),w:i,first:j===0,th:(ps.length===1&&tw.length===rw.length)?tw[i]:undefined}));});return out;}
+function romHTML(steps,cur=-1){let h='';steps.forEach((s,i)=>{if(i>0)h+=s.first?' ':'<span class="hy">-</span>';h+=`<span class="t-${s.t}"${i===cur?' style="text-decoration:underline;text-underline-offset:4px"':''} title="${TONES[s.t].name} tone">${esc(s.r)}</span>`;});return h;}
+function toneSVG(k,cls='ticon'){const c=TONES[k].curve;const pts=c.map((v,i)=>`${(8+i*84/(c.length-1)).toFixed(1)},${(30-v*24).toFixed(1)}`).join(' ');return `<svg class="${cls}" viewBox="0 0 100 60" aria-hidden="true"><line x1="4" y1="30" x2="96" y2="30" class="tbase"/><polyline points="${pts}" fill="none" stroke="var(--t-${k})" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>`;}
+const tag=k=>`<span class="tag t-${k}">${TONES[k].name}</span>`;
+
+// ---------- numbers ----------
+const CODE={M:'mid',L:'low',F:'falling',H:'high',R:'rising'};
+const DIG=[['ศูนย์','sǔun'],['หนึ่ง','nùeng'],['สอง','sɔ̌ɔng'],['สาม','sǎam'],['สี่','sìi'],['ห้า','hâa'],['หก','hòk'],['เจ็ด','jèt'],['แปด','bpàet'],['เก้า','gâo']];
+const PL=[null,['สิบ','sìp'],['ร้อย','rɔ́ɔi'],['พัน','phan'],['หมื่น','mùen'],['แสน','sǎen']];
+const sy=a=>({th:a[0],r:a[1],t:toneOf(a[1]),first:true});
+function numSyl(n){n=Math.floor(Math.abs(n));if(n===0)return[sy(DIG[0])];const out=[];
+  if(n>=1e6){out.push(...numSyl(Math.floor(n/1e6)),sy(['ล้าน','láan']));n%=1e6;if(!n)return out;}
+  const ds=String(n).split('').map(Number),L=ds.length;
+  ds.forEach((d,i)=>{const p=L-1-i;if(!d)return;
+    if(p===1){if(d===2)out.push(sy(['ยี่','yîi']));else if(d!==1)out.push(sy(DIG[d]));out.push(sy(PL[1]));}
+    else if(p===0){out.push(d===1&&L>1?sy(['เอ็ด','èt']):sy(DIG[d]));}
+    else out.push(sy(DIG[d]),sy(PL[p]));});
+  return out;}
+const NUM_NOTES={0:'Dip on the long "uu", then rise.',1:'Low and flat. Many learners start a count too high.',2:'The vowel is "aw" as in "saw", then it rises.',3:'Dip on the long "aa", then rise.',4:'The classic trap: keep it LOW. A rising "sǐi" is a different word.',5:'Start high and drop all the way down.',6:'Short and low. End the "k" silently, with no puff of air.',7:'j is unaspirated (no puff). Short, low, silent "t" at the end.',8:'bp is the "p" in "spin", with no puff of air. Low.',9:'g is the "k" in "skate". Starts high, then falls.',10:'Low. Close your lips on the "p" without releasing it.',11:'A 1 at the end of 11, 21, 101 and so on becomes เอ็ด (èt).',20:'20 is ยี่สิบ (yîi-sìp), never "sɔ̌ɔng-sìp".',21:'Both rules at once: ยี่ for 20 and เอ็ด for the final 1.',100:'ร้อย (rɔ́ɔi) is high tone.',1000:'พัน (phan) is mid tone.',10000:'Thai has its own word for ten thousand: หมื่น (mùen).',100000:'แสน (sǎen) means one hundred thousand.',1000000:'ล้าน (láan) means one million.'};
+const NUMS=[0,1,2,3,4,5,6,7,8,9,10,11,20,21,100,1000,10000,100000,1000000].map(n=>{const st=numSyl(n);return{id:'n:'+n,n,th:st.map(s=>s.th).join(''),steps:st,r:st.map(s=>s.r).join(' '),en:'number '+fmt(n),t:st.length===1?st[0].t:null,note:NUM_NOTES[n]||''};});
+
+// ---------- words (single syllables, 10 per tone) ----------
+const WORDS=`มา|maa|come
+ไป|bpai|go
+กิน|gin|eat
+ดี|dii|good
+ปลา|bplaa|fish
+ยา|yaa|medicine
+คน|khon|person
+ฟัน|fan|tooth
+ลิง|ling|monkey
+ไกล|glai|far
+ไก่|gài|chicken
+ไข่|khài|egg
+เด็ก|dèk|child
+ปิด|bpìt|close
+จ่าย|jàai|pay
+อยู่|yùu|to be at
+บาท|bàat|baht
+ใหม่|mài|new
+ป่า|bpàa|forest
+ข่าว|khàao|news
+ข้าว|khâao|rice
+ไม่|mâi|not
+ใช่|châi|yes, that's right
+บ้าน|bâan|house
+พ่อ|phɔ̂ɔ|father
+แม่|mâe|mother
+ได้|dâi|can
+ห้อง|hɔ̂ng|room
+มาก|mâak|very
+ใกล้|glâi|near
+ม้า|máa|horse
+น้ำ|náam|water
+ร้อน|rɔ́ɔn|hot
+ช้าง|cháang|elephant
+รัก|rák|love
+ครับ|khráp|polite ending (men)
+ซื้อ|súe|buy
+นี้|níi|this
+ไม้|máai|wood
+ค้า|kháa|to trade
+หมา|mǎa|dog
+หนู|nǔu|mouse
+ขวา|khwǎa|right (side)
+ไหน|nǎi|where
+ผม|phǒm|I (men)
+เสือ|sǔea|tiger
+หิว|hǐw|hungry
+ขา|khǎa|leg
+ขาว|khǎao|white
+สวย|sǔai|beautiful`.split('\n').map(l=>{const[th,r,en]=l.split('|');return{id:'w:'+th,th,r,en,t:toneOf(r),steps:sylls(th,r)};});
+
+// ---------- tone sets ----------
+const SETS=[
+ {title:'kha, five ways',note:'One syllable, five tones, five meanings.',items:'ขา|khǎa|leg;ข่า|khàa|galangal;ข้า|khâa|I (old-fashioned);คา|khaa|stuck;ค้า|kháa|to trade'},
+ {title:'mai, five ways',note:'Inside the famous tongue twister ไม้ใหม่ไม่ไหม้ไหม ("Doesn\'t new wood burn?").',items:'ไมล์|mai|mile;ใหม่|mài|new;ไม่|mâi|not;ไม้|máai|wood;ไหม|mǎi|question word, or silk'},
+ {title:'bpa, five ways',note:'Family words differ only by tone.',items:'ปา|bpaa|throw;ป่า|bpàa|forest;ป้า|bpâa|aunt;ป๊า|bpáa|dad (Chinese-Thai);ป๋า|bpǎa|dad, big boss (slang)'},
+ {title:'Tiger, mat, shirt',note:'A classic market mix-up when buying clothes.',items:'เสือ|sǔea|tiger;เสื่อ|sùea|mat;เสื้อ|sûea|shirt'},
+ {title:'White, news, rice',note:'Ordering rice? Make sure it falls.',items:'ขาว|khǎao|white;ข่าว|khàao|news;ข้าว|khâao|rice'},
+ {title:'Near or far',note:'Worth getting right in a taxi.',items:'ใกล้|glâi|near;ไกล|glai|far'},
+ {title:'Come, horse, dog',note:'Same sound, three animals and actions.',items:'มา|maa|come;ม้า|máa|horse;หมา|mǎa|dog'},
+ {title:'Beautiful or unlucky',note:'Compliment someone with สวย (rising), not ซวย (mid).',items:'สวย|sǔai|beautiful;ซวย|suai|unlucky'}
+].map(s=>({...s,items:s.items.split(';').map(x=>{const[th,r,en]=x.split('|');return{id:'w:'+th,th,r,en,t:toneOf(r),steps:sylls(th,r)};})}));
+
+// ---------- letters ----------
+const LETTERS=`ก|กอ ไก่|gɔɔ gài|M|g, like the k in "skate" (no puff)|chicken|
+ข|ขอ ไข่|khɔ̌ɔ khài|H|kh, a k with a puff of air|egg|
+ฃ|ฃอ ขวด|khɔ̌ɔ khùat|H|kh|bottle|o
+ค|คอ ควาย|khɔɔ khwaai|L|kh, a k with a puff of air|water buffalo|
+ฅ|ฅอ คน|khɔɔ khon|L|kh|person|o
+ฆ|ฆอ ระฆัง|khɔɔ rá-khang|L|kh|temple bell|r
+ง|งอ งู|ngɔɔ nguu|L|ng, as in "sing", but at the start|snake|
+จ|จอ จาน|jɔɔ jaan|M|j, with no puff of air|plate|
+ฉ|ฉอ ฉิ่ง|chɔ̌ɔ chìng|H|ch|small cymbals|
+ช|ชอ ช้าง|chɔɔ cháang|L|ch|elephant|
+ซ|ซอ โซ่|sɔɔ sôo|L|s (never z)|chain|
+ฌ|ฌอ เฌอ|chɔɔ chəə|L|ch|tree|r
+ญ|ญอ หญิง|yɔɔ yǐng|L|y|woman|
+ฎ|ฎอ ชฎา|dɔɔ chá-daa|M|d|dancer's headdress|r
+ฏ|ฏอ ปฏัก|dtɔɔ bpà-dtàk|M|dt, the t in "stop"|goad|r
+ฐ|ฐอ ฐาน|thɔ̌ɔ thǎan|H|th, a t with a puff (not "the")|pedestal|r
+ฑ|ฑอ มณโฑ|thɔɔ mon-thoo|L|th|Montho, a queen in the Ramakien|r
+ฒ|ฒอ ผู้เฒ่า|thɔɔ phûu-thâo|L|th|old man|r
+ณ|ณอ เณร|nɔɔ neen|L|n|novice monk|
+ด|ดอ เด็ก|dɔɔ dèk|M|d|child|
+ต|ตอ เต่า|dtɔɔ dtào|M|dt, the t in "stop" (no puff)|turtle|
+ถ|ถอ ถุง|thɔ̌ɔ thǔng|H|th, a t with a puff (not "the")|bag|
+ท|ทอ ทหาร|thɔɔ thá-hǎan|L|th, a t with a puff|soldier|
+ธ|ธอ ธง|thɔɔ thong|L|th|flag|
+น|นอ หนู|nɔɔ nǔu|L|n|mouse|
+บ|บอ ใบไม้|bɔɔ bai-máai|M|b|leaf|
+ป|ปอ ปลา|bpɔɔ bplaa|M|bp, the p in "spin" (no puff)|fish|
+ผ|ผอ ผึ้ง|phɔ̌ɔ phûeng|H|ph, a p with a puff (not f)|bee|
+ฝ|ฝอ ฝา|fɔ̌ɔ fǎa|H|f|lid|
+พ|พอ พาน|phɔɔ phaan|L|ph, a p with a puff (not f)|offering tray|
+ฟ|ฟอ ฟัน|fɔɔ fan|L|f|tooth|
+ภ|ภอ สำเภา|phɔɔ sǎm-phao|L|ph|sailing junk|
+ม|มอ ม้า|mɔɔ máa|L|m|horse|
+ย|ยอ ยักษ์|yɔɔ yák|L|y|giant|
+ร|รอ เรือ|rɔɔ ruea|L|r, a light tap (often "l" in casual speech)|boat|
+ล|ลอ ลิง|lɔɔ ling|L|l|monkey|
+ว|วอ แหวน|wɔɔ wǎen|L|w|ring|
+ศ|ศอ ศาลา|sɔ̌ɔ sǎa-laa|H|s|pavilion|
+ษ|ษอ ฤๅษี|sɔ̌ɔ rue-sǐi|H|s|hermit|
+ส|สอ เสือ|sɔ̌ɔ sǔea|H|s|tiger|
+ห|หอ หีบ|hɔ̌ɔ hìip|H|h|chest (box)|
+ฬ|ฬอ จุฬา|lɔɔ jù-laa|L|l|star kite|r
+อ|ออ อ่าง|ɔɔ àang|M|silent; carries a vowel|basin|
+ฮ|ฮอ นกฮูก|hɔɔ nók-hûuk|L|h|owl|`.split('\n').map((l,i)=>{const[g,name,r,c,sound,en,flag]=l.split('|');return{id:'l:'+g,idx:i+1,g,name,r,cls:CODE[c],sound,en,flag,steps:sylls(name,r)};});
+const FINALS={k:'กขคฆ',t:'จชซฎฏฐฑฒดตถทธศษส',p:'บปพฟภ',n:'ญณนรลฬ',ng:'ง',m:'ม',y:'ย',w:'ว'};
+const finalOf=g=>{for(const k in FINALS)if(FINALS[k].includes(g))return k;return null;};
+const TWINS={'ข':'ค','ฉ':'ช','ถ':'ท','ผ':'พ','ฝ':'ฟ','ส':'ซ','ห':'ฮ'};
+const twinOf=g=>TWINS[g]||Object.keys(TWINS).find(k=>TWINS[k]===g)||null;
+
+// ---------- phrases ----------
+const PHRASES=`basics|สวัสดี ครับ|sà-wàt-dii khráp|Hello / goodbye
+basics|ขอบคุณ ครับ|khɔ̀ɔp-khun khráp|Thank you
+basics|ขอโทษ ครับ|khɔ̌ɔ-thôot khráp|Sorry / excuse me
+basics|ไม่ เป็นไร ครับ|mâi bpen-rai khráp|No problem / never mind
+basics|ไม่ เข้าใจ ครับ|mâi khâo-jai khráp|I don't understand
+basics|พูด ช้าๆ ได้ ไหม ครับ|phûut cháa-cháa dâi mǎi khráp|Could you speak slowly?
+basics|ใช่ ครับ|châi khráp|Yes, that's right
+basics|ไม่ ใช่ ครับ|mâi châi khráp|No, that's not right
+shop|เท่าไหร่ ครับ|thâo-rài khráp|How much?
+shop|อันนี้ เท่าไหร่ ครับ|an-níi thâo-rài khráp|How much is this one?
+shop|แพง ไป ครับ|phaeng bpai khráp|That's too expensive
+shop|ลด หน่อย ได้ ไหม ครับ|lót nɔ̀i dâi mǎi khráp|Can you come down a little?
+shop|เอา อันนี้ ครับ|ao an-níi khráp|I'll take this one
+shop|ไม่ เอา ครับ|mâi ao khráp|No thanks, I don't want it
+shop|จ่าย ด้วย บัตร ได้ ไหม ครับ|jàai dûai bàt dâi mǎi khráp|Can I pay by card?
+food|ไม่ เผ็ด ครับ|mâi phèt khráp|Not spicy, please
+food|เผ็ด นิดหน่อย ครับ|phèt nít-nɔ̀i khráp|Just a little spicy
+food|อร่อย มาก ครับ|à-rɔ̀i mâak khráp|Very tasty
+food|น้ำเปล่า ครับ|náam-bplàao khráp|Plain water, please
+food|ไม่ ใส่ น้ำตาล ครับ|mâi sài náam-dtaan khráp|No sugar, please
+food|ขอ เมนู หน่อย ครับ|khɔ̌ɔ mee-nuu nɔ̀i khráp|The menu, please
+food|เช็คบิล ครับ|chék-bin khráp|The bill, please
+food|กาแฟ เย็น ครับ|gaa-fae yen khráp|Iced coffee, please
+go|ห้องน้ำ อยู่ ที่ไหน ครับ|hɔ̂ng-náam yùu thîi-nǎi khráp|Where is the restroom?
+go|ไป สนามบิน ครับ|bpai sà-nǎam-bin khráp|To the airport, please
+go|จอด ตรงนี้ ครับ|jɔ̀ɔt dtrong-níi khráp|Stop here, please
+go|เลี้ยว ซ้าย ครับ|líao sáai khráp|Turn left
+go|เลี้ยว ขวา ครับ|líao khwǎa khráp|Turn right
+go|ตรงไป ครับ|dtrong-bpai khráp|Go straight
+go|ใกล้ ไหม ครับ|glâi mǎi khráp|Is it near?
+go|ไกล ไหม ครับ|glai mǎi khráp|Is it far?`.split('\n').map((l,i)=>{const[cat,th,r,en]=l.split('|');return{id:'p:'+i,cat,th,r,en,steps:sylls(th,r)};});
+
+// ---------- pools ----------
+const POOL=[];{const seen=new Set();[...WORDS,...NUMS.filter(n=>n.n<=10),...SETS.flatMap(s=>s.items)].forEach(w=>{const t=w.t||(w.steps.length===1?w.steps[0].t:null);if(!t||seen.has(w.th))return;seen.add(w.th);POOL.push({...w,t,id:w.id.startsWith('n:')?w.id:'w:'+w.th});});}
+const CARDS=[...NUMS.map(n=>({id:n.id,deck:'numbers',front:n.th,steps:n.steps,en:fmt(n.n),extra:n.note})),
+  ...LETTERS.map(l=>({id:l.id,deck:'letters',front:l.g,say:l.name,steps:l.steps,en:`${l.name} · "${l.en}"`,extra:`${cap(l.cls)} class · sound: ${l.sound}${finalOf(l.g)?' · as a final: '+finalOf(l.g):''}`})),
+  ...WORDS.map(w=>({id:w.id,deck:'words',front:w.th,steps:w.steps,en:w.en,extra:TONES[w.t].name+' tone'})),
+  ...PHRASES.map(p=>({id:p.id,deck:'phrases',front:p.th,steps:p.steps,en:p.en,extra:''}))];
+
+// ---------- state ----------
+const KEY='thaiToneCoach.v10';
+const DEF=()=>({v:10,cal:{low:90,mid:118,high:175,set:false},xp:0,days:{},sk:{},srs:{},nd:'',nn:0,lc:{},set:{slow:false,lane:'normal',goal:10,voice:''}});
+let storeOK=true;
+function load(){const d=DEF();try{const raw=localStorage.getItem(KEY);if(raw){const o=JSON.parse(raw);return{...d,...o,cal:{...d.cal,...(o.cal||{})},set:{...d.set,...(o.set||{})}};}
+  const old=JSON.parse(localStorage.getItem('thai_tonal_coach_cal_v9')||'null');
+  if(old&&old.calibrated&&old.low>0&&old.mid>old.low&&old.high>old.mid){d.cal={low:old.low,mid:old.mid,high:old.high,set:true};d.fromV9=true;}}catch(e){storeOK=false;}return d;}
+let S=load();
+let saveT=0;function save(now){clearTimeout(saveT);const f=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));storeOK=true;}catch(e){storeOK=false;}};now?f():saveT=setTimeout(f,400);}
+function dayRec(){const d=today();return S.days[d]||(S.days[d]={s:0,n:0,x:0});}
+function rec(key,val){const a=S.sk[key]||(S.sk[key]=[]);a.push(Math.round(val));if(a.length>12)a.shift();dayRec().n++;markActive();save();}
+function mastery(key){const a=S.sk[key];return a&&a.length?Math.round(avg(a)):null;}
+const RANKS=[[0,'Beginner'],[150,'Tone Spotter'],[500,'Market Talker'],[1200,'Street-Food Pro'],[2500,'Tone Master']];
+function addXP(n){S.xp+=n;dayRec().x+=n;renderStats();save();}
+function streak(){let d=today(),c=0;if(!(S.days[d]&&S.days[d].n))d=addDays(d,-1);while(S.days[d]&&S.days[d].n){c++;d=addDays(d,-1);}return c;}
+let lastAct=-1e9;function markActive(){lastAct=performance.now();}
+
+// ---------- audio out ----------
+let AC=null;
+function ac(){if(!AC){const C=window.AudioContext||window.webkitAudioContext;AC=new C();}if(AC.state==='suspended')AC.resume();return AC;}
+function rangeSt(){const c=S.cal;return{lo:12*Math.log2(c.low/c.mid),hi:12*Math.log2(c.high/c.mid)};}
+function vToSt(v){const r=rangeSt();return v>=0?v*r.hi:-v*r.lo;}
+function curveAt(c,x){const s=clamp(x,0,1)*(c.length-1),i=Math.floor(s),j=Math.min(c.length-1,i+1),f=s-i;return c[i]*(1-f)+c[j]*f;}
+function hum(list){try{const ctx=ac(),per=S.set.slow?1.0:0.62,gap=0.14,t=ctx.currentTime+0.05,total=list.length*(per+gap);
+  const o=ctx.createOscillator(),f=ctx.createBiquadFilter(),g=ctx.createGain();o.type='sawtooth';f.type='lowpass';f.frequency.value=1100;g.gain.setValueAtTime(0,t);
+  list.forEach((k,i)=>{const c=(TONES[k]||TONES.mid).curve,t0=t+i*(per+gap);
+    c.forEach((v,j)=>{const tt=t0+per*j/(c.length-1),hz=S.cal.mid*Math.pow(2,vToSt(v)/12);j===0?o.frequency.setValueAtTime(hz,tt):o.frequency.linearRampToValueAtTime(hz,tt);});
+    g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(0.14,t0+0.04);g.gain.setValueAtTime(0.14,t0+per-0.07);g.gain.linearRampToValueAtTime(0,t0+per);});
+  o.connect(f);f.connect(g);g.connect(ctx.destination);o.start(t);o.stop(t+total+0.05);engine.muteFor((total+0.45)*1000);}catch(e){}}
+let thVoices=[];
+function loadVoices(){try{thVoices=window.speechSynthesis?speechSynthesis.getVoices().filter(v=>/^th/i.test(v.lang)||/thai/i.test(v.name)):[];}catch(e){thVoices=[];}renderVoiceSel();if(curTab==='today')renderToday();}
+const hasThai=()=>thVoices.length>0;
+function pickVoice(){if(!thVoices.length)return null;return thVoices.find(v=>v.voiceURI===S.set.voice)||thVoices.find(v=>/natural|online|premwadee|niwat/i.test(v.name))||thVoices.find(v=>!/compact/i.test(v.name))||thVoices[0];}
+function speak(text,tones){const v=pickVoice();if(!v){if(tones&&tones.length)hum(tones);return false;}
+  try{speechSynthesis.cancel();engine.mute(true);let done=false;const fin=()=>{if(done)return;done=true;clearTimeout(sf);engine.muteFor(400);};const sf=setTimeout(fin,2500+text.length*350);
+    const u=new SpeechSynthesisUtterance(text);u.voice=v;u.lang=v.lang||'th-TH';u.rate=S.set.slow?0.55:0.85;u.onend=fin;u.onerror=fin;
+    setTimeout(()=>speechSynthesis.speak(u),60);return true;}catch(e){engine.muteFor(0);if(tones)hum(tones);return false;}}
+function speakList(texts){if(!hasThai())return false;speechSynthesis.cancel();engine.mute(true);const v=pickVoice();let left=texts.length;const sf=setTimeout(()=>engine.muteFor(300),3000+texts.length*1800);
+  texts.forEach(tx=>{const u=new SpeechSynthesisUtterance(tx);u.voice=v;u.lang=v.lang||'th-TH';u.rate=S.set.slow?0.55:0.85;u.onend=u.onerror=()=>{if(--left<=0){clearTimeout(sf);engine.muteFor(400);}};setTimeout(()=>speechSynthesis.speak(u),60);});return true;}
+
+// ---------- pitch engine (YIN) ----------
+function yin(x,n,sr,d){const W=n>>1,tMin=Math.max(2,Math.floor(sr/500)),tMax=Math.min(Math.floor(sr/60),n-W-1);
+  for(let tau=1;tau<=tMax;tau++){let s=0;for(let j=0;j<W;j++){const df=x[j]-x[j+tau];s+=df*df;}d[tau]=s;}
+  let run=0;for(let tau=1;tau<=tMax;tau++){run+=d[tau];d[tau]=run?d[tau]*tau/run:1;}
+  let tau=-1;for(let t=tMin;t<=tMax;t++){if(d[t]<0.2){while(t+1<=tMax&&d[t+1]<d[t])t++;tau=t;break;}}
+  if(tau<0)return null;const a=d[tau-1],b=d[tau],c=tau+1<=tMax?d[tau+1]:b,den=a+c-2*b,sh=den?(a-c)/(2*den):0;
+  return{hz:sr/(tau+sh),conf:1-b};}
+const engine={on:false,listener:null,hooks:new Set(),mutedUntil:0,floor:0.004,hist:[],seg:null,lastVoiced:0,lastHz:0,lastT:0,glitch:0,
+  async start(){if(this.on)return true;
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){toast('This browser cannot use the microphone here. Try Chrome, Edge or Safari.');return false;}
+    try{this.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:true}});}
+    catch(e){toast(e&&e.name==='NotAllowedError'?'The microphone is blocked. Click the mic or lock icon in the address bar, allow it, then try again.':'No microphone found. Check that one is connected.');micBlocked=true;renderSetup();return false;}
+    const ctx=ac();this.sr=ctx.sampleRate;this.fac=this.sr>50000?4:(this.sr>=32000?2:1);this.an=ctx.createAnalyser();this.an.fftSize=this.fac===4?4096:2048;
+    this.src=ctx.createMediaStreamSource(this.stream);this.src.connect(this.an);this.buf=new Float32Array(this.an.fftSize);this.n=this.an.fftSize/this.fac;this.dec=new Float32Array(this.n);this.d=new Float32Array(this.n);
+    this.on=true;micBlocked=false;this.loop();micUI();return true;},
+  stop(){this.on=false;cancelAnimationFrame(this.raf);if(this.stream)this.stream.getTracks().forEach(t=>t.stop());this.stream=null;try{this.src.disconnect();}catch(e){}this.cancelSeg();micUI();},
+  mute(x){this.mutedUntil=x?Infinity:0;if(x)this.cancelSeg();},
+  muteFor(ms){this.mutedUntil=performance.now()+ms;this.cancelSeg();},
+  cancelSeg(){if(this.seg){this.seg=null;this.listener&&this.listener.onDiscard&&this.listener.onDiscard();}},
+  loop(){if(!this.on)return;this.raf=requestAnimationFrame(()=>this.loop());try{this.frame();}catch(e){console.error(e);}},
+  frame(){const now=performance.now(),b=this.buf;this.an.getFloatTimeDomainData(b);
+    let rms=0;for(let i=0;i<b.length;i++)rms+=b[i]*b[i];rms=Math.sqrt(rms/b.length);
+    const muted=now<this.mutedUntil,thr=Math.max(0.006,this.floor*3);let hz=null;
+    if(!muted&&rms>thr){let x=b,sr=this.sr;if(this.fac>1){const f=this.fac;for(let i=0;i<this.n;i++){let s=0;for(let k=0;k<f;k++)s+=b[i*f+k];this.dec[i]=s/f;}x=this.dec;sr=this.sr/f;}
+      const r=yin(x,this.n,sr,this.d);if(r&&r.conf>0.8&&r.hz>60&&r.hz<480)hz=r.hz;}
+    if(rms<=thr)this.floor=this.floor*0.97+Math.min(rms,0.03)*0.03;
+    if(hz&&this.lastHz&&now-this.lastT<80&&Math.abs(12*Math.log2(hz/this.lastHz))>7){if(++this.glitch<3)hz=null;else this.glitch=0;}else this.glitch=0;
+    if(hz){this.hist.push(hz);if(this.hist.length>3)this.hist.shift();hz=[...this.hist].sort((a,b)=>a-b)[this.hist.length>>1];this.lastHz=hz;this.lastT=now;markActive();}else this.hist.length=0;
+    this.hooks.forEach(f=>f(hz,now,rms,muted));
+    const L=this.listener;
+    if(hz){const st=12*Math.log2(hz/S.cal.mid);if(!this.seg)this.seg={t0:now,pts:[]};this.seg.pts.push({ms:now-this.seg.t0,st});this.lastVoiced=now;
+      L&&L.onLive&&L.onLive(this.seg);if(now-this.seg.t0>1600)this.endSeg();}
+    else if(this.seg&&now-this.lastVoiced>180)this.endSeg();},
+  endSeg(){const seg=this.seg;this.seg=null;if(!seg)return;const L=this.listener;seg.dur=seg.pts.length?seg.pts[seg.pts.length-1].ms:0;
+    if(seg.dur>=110&&seg.pts.length>=6)L&&L.onSyllable&&L.onSyllable(seg);else L&&L.onDiscard&&L.onDiscard(seg);}
+};
+let micBlocked=false;
+
+// ---------- scoring ----------
+function tolSt(){const r=rangeSt(),f={easy:.55,normal:.4,strict:.28}[S.set.lane]||.4;return f*(r.hi-r.lo)/2;}
+function interpPts(p,x){if(x<=p[0].x)return p[0].st;for(let i=1;i<p.length;i++){if(p[i].x>=x){const a=p[i-1],b=p[i],f=(x-a.x)/((b.x-a.x)||1);return a.st+(b.st-a.st)*f;}}return p[p.length-1].st;}
+function scoreSeg(seg,tone){const fit=seg.pts.map(p=>({x:p.ms/seg.dur,st:p.st}));const pts=fit.filter(p=>p.x>=.08&&p.x<=.94);if(pts.length<4)return null;
+  const N=16,u=[],t=[],c=TONES[tone].curve;for(let i=0;i<N;i++){const x=.08+.86*i/(N-1);u.push(interpPts(pts,x));t.push(vToSt(curveAt(c,x)));}
+  // each point earns full credit within 0.4 lane-widths, none beyond 1.5; the end of the syllable counts more than the start
+  const tol=tolSt(),wt=u.map((_,i)=>.6+.8*i/(N-1)),W=wt.reduce((a,b)=>a+b,0),cred=e=>clamp(1-(e-.4*tol)/(1.1*tol),0,1),um=avg(u),tm=avg(t);
+  const level=u.reduce((s,v,i)=>s+wt[i]*cred(Math.abs(v-t[i])),0)/W,shape=u.reduce((s,v,i)=>s+wt[i]*cred(Math.abs((v-um)-(t[i]-tm))),0)/W;
+  const ws={mid:.35,low:.35,high:.5,falling:.65,rising:.65}[tone];let score=Math.round(100*(ws*shape+(1-ws)*level));
+  const endMiss=Math.abs((avg(u.slice(-4))-avg(u.slice(6,10)))-(avg(t.slice(-4))-avg(t.slice(6,10))))>1.5*tol;if(endMiss)score=Math.min(score,45);
+  return{score,shape:Math.round(shape*100),level:Math.round(level*100),offset:um-tm,du:avg(u.slice(-4))-avg(u.slice(0,4)),dt:avg(t.slice(-4))-avg(t.slice(0,4)),endMiss,tol,fit};}
+function feedback(r,tone){const m=[];if(r.score>=80)m.push(`Clear ${TONES[tone].name.toLowerCase()} tone.`);
+  if(tone==='falling'&&r.du>r.dt*.5)m.push('Not enough fall. Start higher and let it drop all the way.');
+  if(tone==='rising'&&r.du<r.dt*.5)m.push('Not enough rise. Dip low first, then swoop up at the end.');
+  if(tone==='high'&&r.du<1)m.push('Keep climbing to the end. High tone rises.');
+  if(tone==='low'&&r.du>1.2)m.push('It bounced up at the end (an English habit). Keep it low and flat.');
+  if(tone==='mid'&&Math.abs(r.du)>2.5)m.push(r.du>0?'It rose. Keep it level and relaxed.':'It sank. Keep it level, like a calm "uh-huh".');
+  if(r.offset>r.tol)m.push('Overall a bit high. Relax down.');else if(r.offset<-r.tol)m.push('Overall a bit low. Lift up a little.');
+  if(r.endMiss&&!m.length)m.push('The end of the syllable went the wrong way. Watch the last part of the lane.');
+  if(!m.length)m.push(r.score>=60?'Close. Small adjustments only.':'Follow the shape of the coloured lane.');return m.join(' ');}
+const scoreColor=s=>s>=75?'var(--ok)':s>=50?'var(--warn)':'var(--bad)';
+
+// ---------- canvas view ----------
+const hexA=(h,a)=>{h=h.replace('#','');if(h.length===3)h=h.split('').map(c=>c+c).join('');const n=parseInt(h,16);return`rgba(${n>>16&255},${n>>8&255},${n&255},${a})`;};
+class TraceView{
+  constructor(cv){this.c=cv;this.g=cv.getContext('2d');this.tone='mid';this.mode='syl';this.live=null;this.fit=null;this.ghost=null;this.free=[];this.W=0;this.H=0;this.ro=new ResizeObserver(()=>this.resize());this.ro.observe(cv.parentElement);}
+  destroy(){this.ro.disconnect();}
+  resize(){const r=this.c.parentElement.getBoundingClientRect();if(!r.width)return;const dpr=window.devicePixelRatio||1;this.W=r.width;this.H=r.height;this.c.width=Math.round(r.width*dpr);this.c.height=Math.round(r.height*dpr);this.g.setTransform(dpr,0,0,dpr,0,0);this.draw();}
+  draw(){const g=this.g,W=this.W,H=this.H;if(!W)return;const cs=getComputedStyle(document.documentElement),col=n=>cs.getPropertyValue(n).trim()||'#888888';
+    const ink=col('--ink'),muted=col('--muted'),line=col('--line'),bad=col('--bad'),tc=col('--t-'+this.tone);g.clearRect(0,0,W,H);
+    const Lm=W<480?54:76,R=12,T=14,B=28,pw=W-Lm-R,ph=H-T-B,rg=rangeSt(),top=rg.hi+2,bot=rg.lo-2;
+    const Y=s=>T+(top-clamp(s,bot,top))/(top-bot)*ph,X=x=>Lm+x*pw;
+    g.font='13px "IBM Plex Sans Thai Looped",system-ui,sans-serif';g.textBaseline='middle';g.textAlign='left';
+    [[rg.hi,'High',S.cal.high],[0,'Normal',S.cal.mid],[rg.lo,'Low',S.cal.low]].forEach(([s,lab,hz])=>{const y=Y(s);g.strokeStyle=line;g.lineWidth=1.5;g.setLineDash([4,5]);g.beginPath();g.moveTo(Lm,y);g.lineTo(W-R,y);g.stroke();g.setLineDash([]);g.fillStyle=muted;g.fillText(lab,6,y-8);g.fillText(Math.round(hz)+' Hz',6,y+8);});
+    if(this.mode==='free'){const now=performance.now(),span=4000;g.strokeStyle=ink;g.lineWidth=4;g.lineCap='round';g.lineJoin='round';g.beginPath();let pen=false;
+      this.free.forEach(p=>{if(p.st===null){pen=false;return;}const x=X(1-(now-p.t)/span),y=Y(p.st);pen?g.lineTo(x,y):g.moveTo(x,y);pen=true;});g.stroke();
+      g.fillStyle=muted;g.textBaseline='alphabetic';g.fillText('4 seconds ago',Lm,H-8);g.textAlign='right';g.fillText('now',W-R,H-8);g.textAlign='left';return;}
+    const c=TONES[this.tone].curve,tol=tolSt(),N=40;
+    g.beginPath();for(let i=0;i<=N;i++){const x=i/N,s=vToSt(curveAt(c,x));i?g.lineTo(X(x),Y(s+tol)):g.moveTo(X(x),Y(s+tol));}for(let i=N;i>=0;i--){const x=i/N;g.lineTo(X(x),Y(vToSt(curveAt(c,x))-tol));}g.closePath();g.fillStyle=hexA(tc,.17);g.fill();
+    g.beginPath();for(let i=0;i<=N;i++){const x=i/N,y=Y(vToSt(curveAt(c,x)));i?g.lineTo(X(x),y):g.moveTo(X(x),y);}g.strokeStyle=tc;g.lineWidth=3;g.setLineDash([10,7]);g.stroke();g.setLineDash([]);
+    g.fillStyle=muted;g.textBaseline='alphabetic';g.fillText('start of syllable',Lm,H-8);g.textAlign='right';g.fillText('end',W-R,H-8);g.textAlign='left';
+    g.lineCap='round';g.lineJoin='round';
+    if(this.ghost){g.strokeStyle=hexA(muted,.45);g.lineWidth=3;g.beginPath();this.ghost.forEach((p,i)=>i?g.lineTo(X(p.x),Y(p.st)):g.moveTo(X(p.x),Y(p.st)));g.stroke();}
+    if(this.fit){g.lineWidth=6;for(let i=1;i<this.fit.length;i++){const a=this.fit[i-1],b=this.fit[i],ok=Math.abs(b.st-vToSt(curveAt(c,b.x)))<=tol;g.strokeStyle=ok?ink:bad;g.beginPath();g.moveTo(X(a.x),Y(a.st));g.lineTo(X(b.x),Y(b.st));g.stroke();}}
+    if(this.live&&this.live.pts.length){const p=this.live.pts,span=Math.max(700,p[p.length-1].ms);g.strokeStyle=ink;g.lineWidth=5;g.beginPath();p.forEach((q,i)=>{const x=X(q.ms/span),y=Y(q.st);i?g.lineTo(x,y):g.moveTo(x,y);});g.stroke();
+      const q=p[p.length-1];g.beginPath();g.arc(X(q.ms/span),Y(q.st),7,0,Math.PI*2);g.fillStyle=ink;g.fill();}}
+}
+
+// ---------- targets ----------
+const TARGETS=new Map();
+[...POOL,...WORDS].forEach(w=>TARGETS.set(w.id,{th:w.th,en:w.en,steps:w.steps}));
+NUMS.forEach(n=>TARGETS.set(n.id,{th:n.th,en:n.en,steps:n.steps}));
+LETTERS.forEach(l=>TARGETS.set(l.id,{th:l.name,en:`letter ${l.g}, "${l.en}"`,steps:l.steps}));
+PHRASES.forEach(p=>TARGETS.set(p.id,{th:p.th,en:p.en,steps:p.steps}));
+TK.forEach(k=>{const e=TONES[k].ex;TARGETS.set('t:'+k,{th:e[0],en:`"${e[2]}" (${TONES[k].name} tone example)`,steps:sylls(e[0],e[1])});});
+function priceTarget(n){const st=[...numSyl(n),sy(['บาท','bàat']),sy(['ครับ','khráp'])];return{th:st.map(s=>s.th).join(''),en:fmt(n)+' baht',steps:st};}
+function getTarget(id){if(id.startsWith('price:'))return priceTarget(+id.slice(6));return TARGETS.get(id)||null;}
+const LBL={today:'Today',drills:'Drills',learn:'Learn',phrases:'Phrases'};
+function practice(id){const tg=getTarget(id);if(!tg)return;trainer.setTarget(tg,curTab==='speak'?null:{tab:curTab,y:window.scrollY});go('speak');window.scrollTo(0,0);speak(tg.th,tg.steps.map(s=>s.t));}
+const sayTarget=tg=>speak(tg.th,tg.steps.map(s=>s.t));
+
+// ---------- trainer (Speak tab) ----------
+const trainer={view:null,tg:null,idx:0,res:[],from:null,mode:'syl',scores:[],pend:0,
+  init(){this.view=new TraceView($('#trainCanvas'));this.setTarget(getTarget('t:mid'),null);
+    engine.hooks.add((hz,now)=>{if(curTab!=='speak')return;if(this.mode==='free'){this.view.free.push({t:now,st:hz?12*Math.log2(hz/S.cal.mid):null});while(this.view.free.length&&now-this.view.free[0].t>4200)this.view.free.shift();this.view.draw();}
+      if(!this.hzT||now-this.hzT>120){this.hzT=now;$('#liveHz').textContent=hz?`Hearing ${Math.round(hz)} Hz`:'Listening…';}});},
+  cur(){return this.tg.steps[Math.min(this.idx,this.tg.steps.length-1)];},
+  setTarget(tg,from){clearTimeout(this.pend);this.pend=0;this.tg=tg;this.idx=0;this.res=[];if(from!==undefined)this.from=from;this.view.tone=this.cur().t;this.view.fit=this.view.ghost=this.view.live=null;
+    $('#trainScore').textContent='–';$('#trainScore').style.color='';$('#trainSub').textContent='';$('#tAgain').hidden=true;
+    $('#trainFb').textContent=tg.steps.length>1?'Say one syllable at a time. Each one is scored, then the next lights up.':'Say it once. The trace freezes when you stop.';
+    $('#backBar').hidden=!this.from;if(this.from)$('#backBtn').textContent='Back to '+LBL[this.from.tab];this.render();this.view.draw();},
+  render(){const tg=this.tg,multi=tg.steps.length>1,s=this.cur();$('#tgtThai').textContent=tg.th;$('#tgtRom').innerHTML=romHTML(tg.steps,multi?this.idx:-1);$('#tgtEn').textContent=tg.en;
+    $('#tgtTone').innerHTML=(multi?`<div class="sub" style="text-align:right">Syllable ${Math.min(this.idx+1,tg.steps.length)} of ${tg.steps.length}</div>`:'')+`<div style="display:flex;align-items:center;gap:8px">${toneSVG(s.t)}${tag(s.t)}</div>`;
+    const sp=$('#stepper');sp.hidden=!multi;if(multi)sp.innerHTML=tg.steps.map((x,i)=>`<button class="step${i===this.idx?' cur':''}" data-i="${i}"><span class="r t-${x.t}">${esc(x.r)}</span><small>${this.res[i]!=null?`<b style="color:${scoreColor(this.res[i])}">${this.res[i]}%</b>`:TONES[x.t].name}</small></button>`).join('');
+    $$('#tonePick button').forEach(b=>b.setAttribute('aria-pressed',!multi&&b.dataset.k===s.t&&this.tg.th===TONES[s.t].ex[0]));
+    $('#tCue').innerHTML=`<b class="t-${s.t}">${TONES[s.t].name}:</b> ${TONES[s.t].how}<br><b>Body cue:</b> ${TONES[s.t].body}`;},
+  jump(i){clearTimeout(this.pend);this.pend=0;this.idx=i;this.view.tone=this.cur().t;this.view.fit=this.view.ghost=null;this.view.draw();this.render();const s=this.cur();s.th?speak(s.th,[s.t]):hum([s.t]);},
+  advance(){clearTimeout(this.pend);this.pend=0;this.idx++;this.view.tone=this.cur().t;this.view.fit=this.view.ghost=null;this.view.draw();this.render();},
+  onLive(seg){if(this.pend)this.advance();$('#trainMsg').hidden=true;this.view.live=seg;this.view.draw();},
+  onDiscard(){this.view.live=null;this.view.draw();},
+  onSyllable(seg){const multi=this.tg.steps.length>1;if(multi&&this.idx>=this.tg.steps.length)return;const tone=this.cur().t,r=scoreSeg(seg,tone);this.view.live=null;
+    if(!r){$('#trainFb').textContent='Too short to judge. Hold the vowel a little longer.';this.view.draw();return;}
+    this.view.ghost=this.view.fit;this.view.fit=r.fit;this.view.draw();rec('say:'+tone,r.score);if(r.score>=70)addXP(10);else if(r.score>=50)addXP(5);
+    this.scores.push(r.score);if(this.scores.length>8)this.scores.shift();
+    $('#trainScore').textContent=r.score+'%';$('#trainScore').style.color=scoreColor(r.score);$('#trainFb').textContent=feedback(r,tone);
+    $('#trainSub').textContent=`Shape ${r.shape}% · Pitch level ${r.level}%`;$('#trainDots').innerHTML='<span class="sub" style="border:0;padding:0">Recent:</span>'+this.scores.map(s=>`<span style="color:${scoreColor(s)}">${s}</span>`).join('');
+    if(multi){this.res[this.idx]=r.score;if(this.idx<this.tg.steps.length-1){this.render();this.pend=setTimeout(()=>this.advance(),1100);}
+      else{const a=Math.round(avg(this.res.filter(x=>x!=null)));$('#trainFb').textContent+=` Phrase done: average ${a}%. Tap any syllable to redo it.`;$('#tAgain').hidden=false;this.render();this.idx=this.tg.steps.length;}}}
+};
+
+// ---------- calibration ----------
+let calBusy=null;
+function renderCal(){['low','mid','high'].forEach(k=>{$('#cal-'+k).textContent=Math.round(S.cal[k])+' Hz';$('#calc-'+k).classList.toggle('done',!!S.cal.set);});}
+async function calHold(level){if(calBusy)return;if(!engine.on&&!(await engine.start()))return;calBusy=level;updateListener();
+  const card=$('#calc-'+level),bar=card.querySelector('.prog i'),btn=card.querySelector('button'),old=btn.textContent;btn.textContent='Hold it…';btn.disabled=true;$('#calMsg').textContent='';
+  const samples=[],hook=hz=>{if(hz)samples.push(hz);};engine.hooks.add(hook);const t0=performance.now();
+  const iv=setInterval(()=>{const p=Math.min(1,(performance.now()-t0)/3000);bar.style.width=p*100+'%';if(samples.length)$('#cal-'+level).textContent=Math.round(samples[samples.length-1])+' Hz';
+    if(p<1)return;clearInterval(iv);engine.hooks.delete(hook);calBusy=null;updateListener();bar.style.width='0';btn.textContent=old;btn.disabled=false;
+    if(samples.length<20){$('#calMsg').textContent='No steady sound heard. Hum or say "aah" without stopping while the bar fills.';renderCal();return;}
+    samples.sort((a,b)=>a-b);applyCal(level,samples[samples.length>>1]);},100);}
+function applyCal(level,hz){const c=S.cal,g=1.12;c[level]=Math.round(hz);
+  if(level==='low'){if(c.mid<c.low*g)c.mid=Math.round(c.low*g);if(c.high<c.mid*g*1.1)c.high=Math.round(c.mid*g*1.1);}
+  if(level==='mid'){if(c.low>c.mid/g)c.low=Math.round(c.mid/g);if(c.high<c.mid*g*1.1)c.high=Math.round(c.mid*g*1.1);}
+  if(level==='high'){if(c.mid>c.high/(g*1.1))c.mid=Math.round(c.high/(g*1.1));if(c.low>c.mid/g)c.low=Math.round(c.mid/g);}
+  c.set=true;save(true);renderCal();trainer.view.draw();$('#calMsg').textContent=`Saved. Your range: ${c.low}–${c.high} Hz.`;}
+
+// ---------- mic UI ----------
+function micUI(){const on=engine.on;$('#micBtn').textContent=on?'Mic on':'Turn on mic';$('#micBtn').classList.toggle('on',on);$('#tMic').textContent=on?'Turn off mic':'Turn on mic';
+  $('#trainMsg').hidden=on;if(!on)$('#liveHz').textContent='';const sm=$('#sayMsg');if(sm)sm.textContent=on?'Listening. Say the word.':'Turn on the mic to start.';const sb=$('#sayMic');if(sb)sb.hidden=on;
+  if(curTab==='today')renderSetup();}
+async function toggleMic(){if(engine.on)engine.stop();else{await engine.start();}}
+function updateListener(){if(calBusy){engine.listener=null;return;}if(curTab==='speak'&&trainer.mode==='syl')engine.listener=trainer;else if(curTab==='drills'&&D.mode==='say')engine.listener=sayL;else engine.listener=null;engine.seg=null;}
+
+// ---------- drills ----------
+const D={mode:null,focus:null,cur:null,done:false,sv:null,q:null,deck:'all',queue:null,flipped:false};
+const dbox=html=>{$('#dbox').innerHTML=html;};
+function pickTone(kind,focus){if(focus&&Math.random()<.6)return focus;return wpick(TK,k=>{const m=mastery(kind+':'+k);return m===null?3:1+3*(1-m/100);});}
+function skillLine(kind,k){const key=k?kind+':'+k:kind,m=mastery(key),name={ear:'Your ear for '+(k&&TONES[k].name),say:'Your voice on '+(k&&TONES[k].name),class:'Letter classes',price:'Prices by ear'}[kind];return m===null?`${name}: not measured yet`:`${name}: ${m}% (last ${S.sk[key].length})`;}
+const noVoiceNote=()=>hasThai()?'':`<p class="note">No Thai voice is installed, so you hear a pitch hum instead of a real voice. See the setup check on Today for how to add one.</p>`;
+const toneChoices=()=>`<div class="choices">${TK.map(k=>`<button class="choice" data-k="${k}">${toneSVG(k)}<span class="t-${k}">${TONES[k].name}</span></button>`).join('')}</div>`;
+function wireChoices(answer,onPick){$$('#dbox .choice').forEach(b=>b.onclick=()=>{if(D.done)return;D.done=true;const k=b.dataset.k;$$('#dbox .choice').forEach(x=>{x.disabled=true;if(x.dataset.k===answer)x.classList.add('right');});if(k!==answer)b.classList.add('wrong');onPick(k===answer,k);});}
+function revealWord(it,ok){const r=$('#dRev');r.hidden=false;r.innerHTML=`<div class="rv ${ok?'ok':'no'}">${ok?'Right.':'Not quite.'} It's the ${TONES[it.t].name.toLowerCase()} tone.</div><div class="th-l">${esc(it.th)}</div><div class="rom">${romHTML(it.steps)}</div><p>“${esc(it.en)}”. ${TONES[it.t].how}</p><div class="btnrow"><button class="btn" data-say="${esc(it.th)}" data-tones="${it.t}">Hear the word</button><button class="btn" data-hum="${it.t}">Hear the shape</button><button class="btn" data-prac="${it.id}">Practice saying it</button></div>`;}
+function openDrill(mode,focus){if(curTab!=='drills')go('drills');D.mode=mode;D.focus=focus||null;D.done=false;$$('#dmenu button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.drill===mode));if(D.sv){D.sv.destroy();D.sv=null;}
+  ({ear:drEar,check:drCheckStart,word:drWord,say:drSay,cls:drCls,price:drPrice,cards:drCards})[mode]();updateListener();}
+function drIntro(){dbox(`<h2>Drills</h2><p class="sub">Pick one. Every drill adapts to your weakest tones and saves your results.</p><div class="intro-grid">
+  <button data-go="ear"><b>Which tone?</b>Hear a word, pick its tone. Trains your ear.</button>
+  <button data-go="word"><b>Which word?</b>Hear one word from a tone set (leg, galangal, trade…) and pick its meaning.</button>
+  <button data-go="say"><b>Say it</b>Say a word into the mic. Scored automatically from your pitch.</button>
+  <button data-go="cls"><b>Letter classes</b>Mid, high or low class? The key to reading tones.</button>
+  <button data-go="price"><b>Prices by ear</b>Hear a price in Thai and type the number.</button>
+  <button data-go="cards"><b>Flashcards</b>Spaced review of numbers, letters, words and phrases.</button>
+  <button data-go="check"><b>Quick ear check</b>10 questions, 2 per tone, to measure where you stand.</button></div>`);
+  $$('#dbox [data-go]').forEach(b=>b.onclick=()=>openDrill(b.dataset.go));}
+function drEar(){D.done=false;const k=pickTone('ear',D.focus),it=rnd(POOL.filter(w=>w.t===k));D.cur=it;
+  dbox(`<div class="dh"><h2>Which tone?</h2><span class="meta">${skillLine('ear',k)}</span></div><p class="lead">Listen and pick the tone you hear. The word means <b>“${esc(it.en)}”</b>.</p>${noVoiceNote()}
+  <div class="btnrow"><button class="btn primary" id="dPlay">Play again</button></div>${toneChoices()}<div class="reveal" id="dRev" hidden></div><div class="btnrow"><button class="btn primary" id="dNext" hidden>Next word</button></div>`);
+  const play=()=>speak(it.th,[it.t]);play();$('#dPlay').onclick=play;$('#dNext').onclick=drEar;
+  wireChoices(it.t,ok=>{rec('ear:'+it.t,ok?100:0);if(ok)addXP(10);revealWord(it,ok);$('#dNext').hidden=false;});}
+function drCheckStart(){const items=shuffle(TK.flatMap(k=>shuffle(POOL.filter(w=>w.t===k)).slice(0,2)));D.q={items,i:0,res:[]};drCheck();}
+function drCheck(){D.done=false;const q=D.q,it=q.items[q.i];D.cur=it;
+  dbox(`<div class="dh"><h2>Quick ear check</h2><span class="meta">Question ${q.i+1} of ${q.items.length}</span></div><p class="lead">Pick the tone you hear. The word means <b>“${esc(it.en)}”</b>.</p>${noVoiceNote()}
+  <div class="btnrow"><button class="btn primary" id="dPlay">Play again</button></div>${toneChoices()}<div class="reveal" id="dRev" hidden></div><div class="btnrow"><button class="btn primary" id="dNext" hidden>${q.i<q.items.length-1?'Next question':'See results'}</button></div>`);
+  const play=()=>speak(it.th,[it.t]);play();$('#dPlay').onclick=play;
+  wireChoices(it.t,ok=>{q.res.push({t:it.t,ok});rec('ear:'+it.t,ok?100:0);if(ok)addXP(10);revealWord(it,ok);$('#dNext').hidden=false;});
+  $('#dNext').onclick=()=>{if(++q.i<q.items.length)drCheck();else drCheckDone();};}
+function drCheckDone(){const q=D.q,right=q.res.filter(r=>r.ok).length,per=TK.map(k=>{const rs=q.res.filter(r=>r.t===k);return{k,ok:rs.filter(r=>r.ok).length,n:rs.length};});
+  const weak=per.filter(p=>p.ok<p.n).map(p=>TONES[p.k].name);
+  dbox(`<h2>Your ear check: ${right} of ${q.res.length}</h2><div class="sumgrid">${per.map(p=>`<div class="t-${p.k}">${TONES[p.k].name}<br><span style="color:var(--ink)">${p.ok} of ${p.n}</span></div>`).join('')}</div>
+  <p class="lead">${weak.length?`Work on: ${weak.join(', ')}. The “Which tone?” drill now gives those more often.`:'Perfect score. Move on to “Say it” and the tone sets.'}</p><div class="btnrow"><button class="btn primary" id="go1">Start “Which tone?”</button><button class="btn" id="go2">Try “Say it”</button></div>`);
+  $('#go1').onclick=()=>openDrill('ear');$('#go2').onclick=()=>openDrill('say');}
+function drWord(){D.done=false;
+  if(!hasThai()){dbox(`<h2>Which word?</h2><p class="lead">This drill needs a Thai voice so you can hear real words. ${voiceHelp()}</p>`);return;}
+  const set=rnd(SETS),it=rnd(set.items);D.cur=it;
+  dbox(`<div class="dh"><h2>Which word?</h2><span class="meta">Set: ${esc(set.title)}</span></div><p class="lead">Listen. Which word did you hear?</p><div class="btnrow"><button class="btn primary" id="dPlay">Play again</button></div>
+  <div class="choices">${shuffle(set.items).map(x=>`<button class="choice" data-k="${esc(x.th)}"><span>${esc(x.en)}</span></button>`).join('')}</div><div class="reveal" id="dRev" hidden></div><div class="btnrow"><button class="btn primary" id="dNext" hidden>Next</button></div>`);
+  const play=()=>speak(it.th,[it.t]);play();$('#dPlay').onclick=play;$('#dNext').onclick=drWord;
+  wireChoices(it.th,ok=>{rec('ear:'+it.t,ok?100:0);if(ok)addXP(10);const r=$('#dRev');r.hidden=false;
+    r.innerHTML=`<div class="rv ${ok?'ok':'no'}">${ok?'Right.':'Not quite.'} You heard ${esc(it.th)} (${esc(it.r)}), “${esc(it.en)}”.</div>${set.items.map(x=>`<div class="wordrow"><span class="th-m">${esc(x.th)}</span><span><span class="rom">${romHTML(x.steps)}</span> ${tag(x.t)}<br><span class="note">${esc(x.en)}</span></span><button class="btn" data-say="${esc(x.th)}" data-tones="${x.t}">Hear</button></div>`).join('')}<p class="note">${esc(set.note)}</p>`;$('#dNext').hidden=false;});}
+const sayL={onLive(seg){if(!D.sv)return;$('#sayMsg')&&($('#sayMsg').hidden=true);D.sv.live=seg;D.sv.draw();},onDiscard(){if(D.sv){D.sv.live=null;D.sv.draw();}},
+  onSyllable(seg){if(!D.sv||!D.cur)return;const k=D.cur.t,r=scoreSeg(seg,k);D.sv.live=null;if(!r){$('#sayFb').textContent='Too short to judge. Hold the vowel a little longer.';D.sv.draw();return;}
+    D.sv.ghost=D.sv.fit;D.sv.fit=r.fit;D.sv.draw();rec('say:'+k,r.score);if(r.score>=70)addXP(10);else if(r.score>=50)addXP(5);
+    $('#sayScore').textContent=r.score+'%';$('#sayScore').style.color=scoreColor(r.score);$('#sayFb').textContent=feedback(r,k);$('#saySub').textContent=`Shape ${r.shape}% · Pitch level ${r.level}% · ${skillLine('say',k)}`;}};
+function drSay(){D.done=false;const k=pickTone('say',D.focus),it=rnd(POOL.filter(w=>w.t===k));D.cur=it;
+  dbox(`<div class="dh"><h2>Say it</h2><span class="meta">${skillLine('say',k)}</span></div><div class="say-grid"><div><div class="th-xl">${esc(it.th)}</div><div class="rom">${romHTML(it.steps)}</div><p>“${esc(it.en)}” ${tag(k)}</p><p class="note">${TONES[k].body}</p>
+  <div class="btnrow"><button class="btn" data-say="${esc(it.th)}" data-tones="${k}">Hear it</button><button class="btn" data-hum="${k}">Hear the shape</button></div></div>
+  <div><div class="fig small"><canvas id="sayCanvas"></canvas><div class="fig-msg" id="sayMsg">${engine.on?'Listening. Say the word.':'Turn on the mic to start.'}</div></div><div class="score-row"><div class="score-big" id="sayScore">–</div><div><div class="fb" id="sayFb">Say it as many times as you like. Each try is scored.</div><div class="sub" id="saySub"></div></div></div></div></div>
+  <div class="btnrow"><button class="btn primary" id="sayMic"${engine.on?' hidden':''}>Turn on mic</button><button class="btn primary" id="sayNext">Next word</button></div>`);
+  D.sv=new TraceView($('#sayCanvas'));D.sv.tone=k;$('#sayMic').onclick=()=>engine.start();$('#sayNext').onclick=()=>{D.sv&&D.sv.destroy();D.sv=null;drSay();updateListener();};}
+function pickLetter(){return wpick(LETTERS,l=>1/(1+(S.lc[l.g]||0))**2);}
+const MNEM={mid:'Mid class (9): ไก่ จิก เด็ก ตาย บน ปาก โอ่ง, “the chicken pecks the dead child on the jar’s rim”: ก จ ฎ ด ฏ ต บ ป อ.',high:'High class (11): ผี ฝาก ถุง ข้าว สาร ให้ ฉัน, “the ghost left a sack of rice with me”: ผ ฝ ถ ข ส ห ฉ, plus look-alikes ฐ ฃ ศ ษ.',low:'Low class (24): every letter not in the other two groups.'};
+function drCls(){D.done=false;const l=pickLetter();D.cur=l;
+  dbox(`<div class="dh"><h2>Letter classes</h2><span class="meta">${skillLine('class')}</span></div><p class="lead">Which class is this consonant in? The class decides the tone of every syllable it starts.</p><div class="th-xl center" style="text-align:center">${l.g}</div>
+  <div class="choices three">${['mid','high','low'].map(x=>`<button class="choice" data-k="${x}">${cap(x)} class</button>`).join('')}</div><div class="reveal" id="dRev" hidden></div><div class="btnrow"><button class="btn primary" id="dNext" hidden>Next letter</button></div>`);
+  $('#dNext').onclick=drCls;
+  wireChoices(l.cls,ok=>{rec('class',ok?100:0);S.lc[l.g]=ok?(S.lc[l.g]||0)+1:0;if(ok)addXP(5);const tw=twinOf(l.g),r=$('#dRev');r.hidden=false;
+    r.innerHTML=`<div class="rv ${ok?'ok':'no'}">${ok?'Right.':'Not quite.'} ${l.g} is ${l.cls} class.</div><p><span class="th-m">${esc(l.name)}</span> <span class="rom">${romHTML(l.steps)}</span>, “${esc(l.en)}”. Sound: ${esc(l.sound)}.</p>${tw?`<p>Twin letter: ${tw} (${(LETTERS.find(x=>x.g===tw)||{}).cls} class). Same sound, different class, so different tones.</p>`:''}<p class="note">${MNEM[l.cls]}</p><div class="btnrow"><button class="btn" data-say="${esc(l.name)}" data-tones="${l.steps.map(s=>s.t)}">Hear its name</button></div>`;$('#dNext').hidden=false;});}
+function randPrice(){const r=Math.random();if(r<.3)return 15+Math.floor(Math.random()*85);if(r<.65)return(10+Math.floor(Math.random()*90))*10;if(r<.9)return(10+Math.floor(Math.random()*90))*100;return(20+Math.floor(Math.random()*80))*500;}
+function drPrice(){D.done=false;const n=randPrice(),st=numSyl(n),txt=st.map(s=>s.th).join('')+'บาท',voice=hasThai();D.cur=n;
+  dbox(`<div class="dh"><h2>Prices by ear</h2><span class="meta">${skillLine('price')}</span></div><p class="lead">${voice?'Listen to the price and type the number.':'No Thai voice is installed, so read the price and type the number.'}</p>
+  ${voice?'<div class="btnrow"><button class="btn primary" id="dPlay" type="button">Play again</button></div>':`<div class="th-l">${txt}</div>`}
+  <form class="pb-row" id="pForm"><input id="pIn" type="number" inputmode="numeric" min="0" autocomplete="off" aria-label="Price in baht"><span>baht</span><button class="btn primary">Check</button></form><div class="reveal" id="dRev" hidden></div><div class="btnrow"><button class="btn primary" id="dNext" hidden>Next price</button></div>`);
+  if(voice){const play=()=>speak(txt,null);play();$('#dPlay').onclick=play;}$('#dNext').onclick=drPrice;setTimeout(()=>$('#pIn')&&$('#pIn').focus(),80);
+  $('#pForm').onsubmit=e=>{e.preventDefault();if(D.done)return;const v=parseInt($('#pIn').value,10);if(isNaN(v))return;D.done=true;const ok=v===n;rec('price',ok?100:0);if(ok)addXP(15);const r=$('#dRev');r.hidden=false;
+    r.innerHTML=`<div class="rv ${ok?'ok':'no'}">${ok?'Right.':'Not quite.'} It was ${fmt(n)} baht.</div>${sylChips([...st,sy(['บาท','bàat'])])}<div class="btnrow"><button class="btn" data-say="${txt}">Hear it again</button><button class="btn" data-prac="price:${n}">Practice saying it</button></div>`;$('#dNext').hidden=false;$('#dNext').focus();};}
+const INT=[0,1,2,4,7,14,30];
+function cardQueue(deck){const t=today(),due=[],fresh=[];CARDS.filter(c=>deck==='all'||c.deck===deck).forEach(c=>{const s=S.srs[c.id];if(s){if(s.due<=t)due.push(c);}else fresh.push(c);});
+  due.sort((a,b)=>S.srs[a.id].due<S.srs[b.id].due?-1:1);const room=Math.max(0,10-(S.nd===t?S.nn:0));return due.concat(fresh.slice(0,room));}
+function dueCount(){return cardQueue('all').length;}
+function drCards(){D.queue=cardQueue(D.deck);drCard();}
+function drCard(){D.flipped=false;const q=D.queue,c=q[0],decks=[['all','All'],['numbers','Numbers'],['letters','Letters'],['words','Words'],['phrases','Phrases']];
+  const head=`<div class="dh"><h2>Flashcards</h2><span class="meta">${q.length} left today</span></div><div class="seg" id="deckSeg">${decks.map(([k,l])=>`<button data-d="${k}" aria-pressed="${D.deck===k}">${l}</button>`).join('')}</div>`;
+  if(!c){dbox(head+`<p class="lead" style="margin-top:16px">All done for today in this deck. New cards unlock tomorrow (10 a day), and reviews come back on schedule.</p>`);wireDeck();return;}
+  const isNew=!S.srs[c.id],long=c.front.length>6;
+  dbox(head+`<div class="flash"><div class="${long?'th-l':'th-xl'}">${esc(c.front)}</div><p class="note">${isNew?'New card':'Review'} · say it out loud, then show the answer</p>
+  <div id="cBack" hidden><div class="rom">${romHTML(c.steps)}</div><p class="lead">${esc(c.en)}</p>${c.extra?`<p class="note">${esc(c.extra)}</p>`:''}</div></div>
+  <div class="btnrow center"><button class="btn" data-say="${esc(c.say||c.front)}" data-tones="${c.steps.map(s=>s.t)}">Hear it</button><button class="btn primary" id="cShow">Show answer</button><button class="btn" data-prac="${c.id}">Practice</button></div>
+  <div class="btnrow center" id="cGrade" hidden><button class="btn" data-g="0">Again</button><button class="btn primary" data-g="1">Got it</button><button class="btn" data-g="2">Easy</button></div>`);
+  wireDeck();$('#cShow').onclick=()=>{$('#cBack').hidden=false;$('#cGrade').hidden=false;$('#cShow').hidden=true;};
+  $$('#cGrade button').forEach(b=>b.onclick=()=>{const g=+b.dataset.g,t=today(),s=S.srs[c.id]||{box:0};if(!S.srs[c.id]){if(S.nd!==t){S.nd=t;S.nn=0;}S.nn++;}
+    s.box=g===0?0:Math.min(6,s.box+g);s.due=addDays(t,g===0?0:INT[s.box]);S.srs[c.id]=s;dayRec().n++;markActive();if(g)addXP(5);save();q.shift();if(g===0)q.push(c);drCard();});}
+function wireDeck(){$$('#deckSeg button').forEach(b=>b.onclick=()=>{D.deck=b.dataset.d;drCards();});}
+
+// ---------- learn ----------
+let learnSub='tones',letFilter='all',letQ='',numFilter='all';
+function renderLearn(sub){learnSub=sub;$$('#learnNav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.learn===sub));const L=$('#lbox');
+  if(sub==='tones')L.innerHTML=`<h2>The 5 tones</h2><p class="sub">Each tone is a pitch shape. The coloured line shows the shape; the dashed baseline is your normal speaking pitch.</p><div class="cards">${TK.map(k=>{const t=TONES[k];return`<article class="card"><div><div class="top2"><h3 class="t-${k}">${t.name} tone</h3><span class="note">${t.th} · ${t.thr}</span></div>${toneSVG(k,'big-icon')}<p>${t.how}</p><p><b>Sounds like:</b> ${t.like}</p><p><b>Body cue:</b> ${t.body}</p><p><b>Example:</b> <span class="th-m">${t.ex[0]}</span> ${t.ex[1]}, “${t.ex[2]}”</p></div><div class="btnrow"><button class="btn" data-say="${t.ex[0]}" data-tones="${k}">Hear example</button><button class="btn" data-hum="${k}">Hear shape</button><button class="btn primary" data-prac="t:${k}">Practice</button></div></article>`;}).join('')}</div>`;
+  if(sub==='rules')L.innerHTML=rulesHTML();
+  if(sub==='numbers')renderNumbers();
+  if(sub==='letters'){L.innerHTML=`<h2>The 44 consonants</h2><div class="mnem"><div class="panel"><b class="t-mid">Mid class, 9 letters.</b> ${MNEM.mid.split(': ').slice(1).join(': ')}</div><div class="panel"><b class="t-rising">High class, 11 letters.</b> ${MNEM.high.split(': ').slice(1).join(': ')}</div><div class="panel"><b class="t-low">Low class, 24 letters.</b> Everything else. Twins with the same sound but a different class: ข/ค, ฉ/ช, ถ/ท, ผ/พ, ฝ/ฟ, ส/ซ, ห/ฮ.</div></div>
+    <div class="toolbar" style="margin-top:16px"><div class="seg" id="letSeg">${[['all','All 44'],['mid','Mid 9'],['high','High 11'],['low','Low 24']].map(([k,l])=>`<button data-c="${k}" aria-pressed="${letFilter===k}">${l}</button>`).join('')}</div><input type="search" id="letQ" placeholder="Search sound or meaning, e.g. kh, snake" value="${esc(letQ)}" aria-label="Search letters"></div><div class="cards" id="letGrid"></div>`;
+    $$('#letSeg button').forEach(b=>b.onclick=()=>{letFilter=b.dataset.c;$$('#letSeg button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderLetters();});$('#letQ').oninput=e=>{letQ=e.target.value;renderLetters();};renderLetters();}
+  if(sub==='sets')L.innerHTML=`<h2>Tone sets</h2><p class="sub">Words that differ only by tone. Listen to each, then try the “Which word?” drill.</p><div class="cards">${SETS.map((s,i)=>`<article class="card"><div><h3>${esc(s.title)}</h3><p class="note">${esc(s.note)}</p>${s.items.map(x=>`<div class="wordrow"><span class="th-m">${esc(x.th)}</span><span><span class="rom">${romHTML(x.steps)}</span> ${tag(x.t)}<br><span class="note">${esc(x.en)}</span></span><span><button class="btn" data-say="${esc(x.th)}" data-tones="${x.t}">Hear</button></span></div>`).join('')}</div><div class="btnrow"><button class="btn" data-sayall="${i}">Hear all in order</button><button class="btn" data-hum="${s.items.map(x=>x.t)}">Hear the shapes</button></div></article>`).join('')}</div>`;}
+function renderNumbers(){const L=$('#lbox'),cnt=k=>NUMS.filter(n=>n.t===k).length;
+  L.innerHTML=`<h2>Numbers</h2><p class="sub">0 to 10 carry four of the five tones. The bigger numbers show the two counting rules every price uses.</p><div class="seg" id="numSeg" style="margin-top:8px">${[['all','All'],...['low','falling','rising','mid','high'].filter(k=>cnt(k)).map(k=>[k,`${TONES[k].name} (${cnt(k)})`])].map(([k,l])=>`<button data-f="${k}" aria-pressed="${numFilter===k}">${l}</button>`).join('')}</div>
+  <div class="cards">${NUMS.filter(n=>numFilter==='all'||n.t===numFilter).map(n=>`<article class="card"><div><div class="top2"><span class="th-l">${esc(n.th)}</span><span style="font:600 28px Kanit,sans-serif">${fmt(n.n)}</span></div><div class="rom">${romHTML(n.steps)}</div><p class="note">${esc(n.note)}</p></div><div class="btnrow"><button class="btn" data-say="${esc(n.th)}" data-tones="${n.steps.map(s=>s.t)}">Hear</button><button class="btn" data-hum="${n.steps.map(s=>s.t)}">Shape</button><button class="btn primary" data-prac="${n.id}">Practice</button></div></article>`).join('')}</div>`;
+  $$('#numSeg button').forEach(b=>b.onclick=()=>{numFilter=b.dataset.f;renderNumbers();});}
+function renderLetters(){const q=letQ.trim().toLowerCase(),list=LETTERS.filter(l=>(letFilter==='all'||l.cls===letFilter)&&(!q||[l.g,l.name,l.r,l.sound,l.en].some(s=>s.toLowerCase().includes(q))));
+  $('#letGrid').innerHTML=list.length?list.map(l=>{const fin=finalOf(l.g),tw=twinOf(l.g),ct=l.cls==='mid'?'t-mid':l.cls==='high'?'t-rising':'t-low';return`<article class="card"><div><div class="top2"><span class="th-xl" style="font-size:64px;line-height:1.2">${l.g}</span><span style="text-align:right"><span class="tag ${ct}">${cap(l.cls)} class</span><br><span class="note">#${l.idx}${l.flag==='o'?' · obsolete':l.flag==='r'?' · rare':''}</span></span></div>
+    <div><span class="th-m">${esc(l.name)}</span> <span class="rom">${romHTML(l.steps)}</span></div><p>“${esc(l.en)}” · sound: ${esc(l.sound)}</p><p class="note">${fin?`As a final consonant it sounds like “${fin}”.`:'Not used as a final consonant.'}${tw?` Twin: ${tw}.`:''}</p></div>
+    <div class="btnrow"><button class="btn" data-say="${esc(l.name)}" data-tones="${l.steps.map(s=>s.t)}">Hear name</button><button class="btn primary" data-prac="${l.id}">Practice</button></div></article>`;}).join(''):'<p class="lead">No letters match that search.</p>';}
+function rulesHTML(){const ex=(th,r)=>`<button class="btn" style="min-height:38px;padding:4px 10px" data-say="${th}" data-tones="${toneOf(r)}"><span class="th-m" style="font-size:20px">${th}</span>&nbsp;<span class="t-${toneOf(r)}">${r}</span></button>`;const T=k=>`<b class="t-${k}">${TONES[k].name}</b>`;
+  return`<h2>Reading a tone from spelling</h2><p class="lead">Three questions give the tone of any syllable: what class is the first consonant, is there a tone mark, and if not, is the syllable live or dead?</p>
+  <div class="mnem"><div class="panel"><b>Live syllable</b><br>Ends in a long vowel, or in an m, n, ng, y or w sound. Example: มา maa, กิน gin.</div><div class="panel"><b>Dead syllable</b><br>Ends in a short vowel, or in a p, t or k sound. Example: เด็ก dèk, บาท bàat.</div><div class="panel"><b>Tone marks</b> (shown on อ)<br><span class="th-m" style="font-size:20px">อ่</span> mái èek · <span class="th-m" style="font-size:20px">อ้</span> mái thoo · <span class="th-m" style="font-size:20px">อ๊</span> mái dtrii · <span class="th-m" style="font-size:20px">อ๋</span> mái jàt-dtà-waa. A mark does not name the tone by itself; the class decides.</div></div>
+  <div class="scroll" style="margin-top:16px"><table class="rules"><thead><tr><th>First consonant</th><th>No mark, live</th><th>No mark, dead</th><th>อ่ èek</th><th>อ้ thoo</th><th>อ๊ dtrii</th><th>อ๋ jàt-dtà-waa</th></tr></thead><tbody>
+  <tr><th>Mid class</th><td>${T('mid')}</td><td>${T('low')}</td><td>${T('low')}</td><td>${T('falling')}</td><td>${T('high')}</td><td>${T('rising')}</td></tr>
+  <tr><th>High class</th><td>${T('rising')}</td><td>${T('low')}</td><td>${T('low')}</td><td>${T('falling')}</td><td>not used</td><td>not used</td></tr>
+  <tr><th>Low class</th><td>${T('mid')}</td><td>${T('high')} if short vowel<br>${T('falling')} if long vowel</td><td>${T('falling')}</td><td>${T('high')}</td><td>not used</td><td>not used</td></tr></tbody></table></div>
+  <h3 style="margin-top:22px">Hear the rules</h3><div class="mnem"><div class="panel"><b class="t-mid">Mid class ก</b><div class="btnrow">${ex('กา','gaa')}${ex('ก่า','gàa')}${ex('ก้า','gâa')}${ex('ก๊า','gáa')}${ex('ก๋า','gǎa')}</div></div>
+  <div class="panel"><b class="t-rising">High class ข</b><div class="btnrow">${ex('ขา','khǎa')}${ex('ข่า','khàa')}${ex('ข้า','khâa')}</div></div>
+  <div class="panel"><b class="t-low">Low class ค</b><div class="btnrow">${ex('คา','khaa')}${ex('ค่า','khâa')}${ex('ค้า','kháa')}${ex('คะ','khá')}${ex('คาก','khâak')}</div></div></div>
+  <h3 style="margin-top:22px">Two shortcuts</h3><div class="mnem"><div class="panel"><b>Silent ห in front</b><br>ห before a low-class sound letter (ง ญ น ม ย ร ล ว) makes it follow high-class rules: หมา mǎa “dog” but มา maa “come”; หนู nǔu “mouse”.</div><div class="panel"><b>Silent อ in front</b><br>Only four words: อย่า yàa “don't”, อยู่ yùu “to be at”, อย่าง yàang “kind of”, อยาก yàak “want”. They follow mid-class rules.</div></div>`;}
+
+// ---------- phrases ----------
+let phCat='all';
+function sylChips(st){return`<div class="sylchips">${st.map(s=>`<span class="sylchip t-${s.t}" title="${TONES[s.t].name} tone">${s.th?`<span class="t">${esc(s.th)}</span>`:''}<span class="r">${esc(s.r)}</span></span>`).join('')}</div>`;}
+function renderPrice(){let n=parseInt($('#pbIn').value,10);if(isNaN(n)||n<0){$('#pbOut').innerHTML='<p class="note">Type a whole number of baht.</p>';return;}n=Math.min(n,999999);const tg=priceTarget(n);
+  $('#pbOut').innerHTML=`<div class="th-l">${esc(tg.th)}</div>${sylChips(tg.steps)}<p class="lead">${fmt(n)} baht${n===1?'':''}, said politely.</p><div class="btnrow"><button class="btn primary" data-say="${esc(tg.th)}" data-tones="${tg.steps.map(s=>s.t)}">Hear it</button><button class="btn" data-hum="${tg.steps.map(s=>s.t)}">Hear the melody</button><button class="btn" data-prac="price:${n}">Practice syllable by syllable</button></div>`;}
+function renderPhrases(){$$('#phCats button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.cat===phCat));
+  $('#phGrid').innerHTML=PHRASES.filter(p=>phCat==='all'||p.cat===phCat).map(p=>`<article class="card"><div><div class="th-m">${esc(p.th)}</div><div class="rom">${romHTML(p.steps)}</div><p class="lead" style="margin-bottom:0">${esc(p.en)}</p></div><div class="btnrow"><button class="btn" data-say="${esc(p.th)}" data-tones="${p.steps.map(s=>s.t)}">Hear</button><button class="btn" data-hum="${p.steps.map(s=>s.t)}">Melody</button><button class="btn primary" data-prac="${p.id}">Practice</button></div></article>`).join('');}
+
+// ---------- today ----------
+function voiceHelp(){const ua=navigator.userAgent;
+  if(/iPhone|iPad/.test(ua))return'On iPhone or iPad: Settings → Accessibility → Spoken Content → Voices → Thai, then download a voice.';
+  if(/Android/.test(ua))return'On Android (Samsung): Settings → General management → Text-to-speech output. Set the preferred engine to “Speech Services by Google”, tap its gear → Install voice data → Thai. Then close and reopen this app.';
+  if(/Windows/.test(ua))return'On Windows the easiest fix is to open this file in Microsoft Edge, which includes Thai voices. Or add Thai under Settings → Time & language → Speech → Add voices, then restart the browser.';
+  if(/Macintosh/.test(ua))return'On a Mac: System Settings → Accessibility → Spoken Content → System voice → Manage Voices → Thai (Kanya). Then restart the browser.';
+  return'Install a Thai text-to-speech voice in your system settings, then restart the browser.';}
+let PLAN=[];
+function renderToday(){renderStats();
+  $('#five').innerHTML=TK.map(k=>{const e=mastery('ear:'+k),s=mastery('say:'+k),m=(lab,v)=>`<div class="meter"><div class="lab"><span>${lab}</span><b>${v===null?'–':v+'%'}</b></div><div class="bar"><i style="width:${v||0}%"></i></div></div>`;
+    return`<div class="tcol" style="--tc:var(--t-${k})"><div class="nm">${TONES[k].name}</div><div class="thn">${TONES[k].th}</div>${toneSVG(k)}${m('Ear',e)}${m('Say',s)}</div>`;}).join('');
+  const P=[];if(!hasThai())P.push({t:'Add a Thai voice',d:'Needed to hear real Thai words. '+voiceHelp()});
+  if(!S.cal.set)P.push({t:'Set your voice range',d:'About 30 seconds. The target lanes then fit your voice.',a:()=>{go('speak');$('#calPanel').scrollIntoView({behavior:'smooth'});}});
+  const earM=TK.map(k=>[k,mastery('ear:'+k)]),sayM=TK.map(k=>[k,mastery('say:'+k)]);
+  if(earM.every(x=>x[1]===null))P.push({t:'Take the quick ear check',d:'10 questions, 2 per tone.',a:()=>openDrill('check')});
+  const due=dueCount();if(due)P.push({t:`Review ${due} flashcard${due===1?'':'s'}`,d:'Spaced review keeps numbers, letters and phrases fresh.',a:()=>{D.deck='all';openDrill('cards');}});
+  const we=earM.filter(x=>x[1]!==null).sort((a,b)=>a[1]-b[1])[0];if(we&&we[1]<90)P.push({t:`Ear drill: ${TONES[we[0]].name} tone (${we[1]}%)`,d:'Your weakest tone by ear.',a:()=>openDrill('ear',we[0])});
+  const ws=sayM.filter(x=>x[1]!==null).sort((a,b)=>a[1]-b[1])[0];P.push(ws?{t:`Say it: ${TONES[ws[0]].name} tone (${ws[1]}%)`,d:'Your weakest tone when speaking.',a:()=>openDrill('say',ws[0])}:{t:'Say it: 5 words into the mic',d:'Gets your speaking scores started.',a:()=>openDrill('say')});
+  const ph=PHRASES[new Date().getDate()%PHRASES.length];P.push({t:`Phrase of the day: ${ph.en}`,d:ph.th+' · '+ph.r,a:()=>practice(ph.id)});
+  PLAN=P.slice(0,5);$('#plan').innerHTML=PLAN.map((p,i)=>`<li><div><div class="pt">${esc(p.t)}</div><div class="sub">${esc(p.d)}</div></div>${p.a?`<button class="btn" data-plan="${i}">Go</button>`:''}</li>`).join('');
+  const mins=Math.floor(((S.days[today()]||{}).s||0)/60);$('#goalFill').style.width=Math.min(100,mins/S.set.goal*100)+'%';$('#goalText').textContent=mins>=S.set.goal?`Goal reached: ${mins} minutes today.`:`${mins} of ${S.set.goal} minutes today. Only active practice counts.`;
+  const days=[...Array(14)].map((_,i)=>addDays(today(),i-13)),vals=days.map(d=>Math.round(((S.days[d]||{}).s||0)/60)),mx=Math.max(S.set.goal,...vals);
+  $('#hist').innerHTML=days.map((d,i)=>{const dt=new Date(d+'T12:00:00');return`<div class="${i===13?'today':''}" title="${dt.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})}: ${vals[i]} min, ${(S.days[d]||{}).n||0} answers"><i style="height:${Math.max(2,vals[i]/mx*100)}%"></i><span>${'SMTWTFS'[dt.getDay()]}</span></div>`;}).join('');
+  renderSetup();$('#goalSel').value=String(S.set.goal);}
+function renderSetup(){const v=pickVoice(),L=[[hasThai(),'Thai voice',hasThai()?`Using “${v.name}”.`:'Not found. '+voiceHelp()],
+  [engine.on,'Microphone',engine.on?'On and listening.':micBlocked?'Blocked by the browser. Click the mic or lock icon in the address bar and allow it.':'Off. Tap “Turn on mic” at the top when you want to practice speaking.'],
+  [S.cal.set,'Voice range',S.cal.set?`Set to ${S.cal.low}–${S.cal.high} Hz${S.fromV9?' (carried over from v9)':''}.`:'Using a default male range. Set yours on the Speak tab.'],
+  [storeOK,'Saving progress',storeOK?'Working. Progress stays in this browser.':'This browser is blocking storage, so progress resets when you close it.']];
+  $('#setup').innerHTML=L.map(([ok,t,d])=>`<li><span class="st ${ok?'yes':'no'}">${ok?'✓':'!'} ${t}</span><div class="sub">${esc(d)}</div></li>`).join('');}
+function renderStats(){const xp=S.xp;$('#stXP').textContent=fmt(xp);$('#stRank').textContent=RANKS.filter(r=>xp>=r[0]).pop()[1];$('#stStreak').textContent=streak();$('#stMin').textContent=Math.floor(((S.days[today()]||{}).s||0)/60);$('#stGoal').textContent=S.set.goal;}
+function renderVoiceSel(){const sel=$('#voiceSel');if(!sel)return;sel.innerHTML=thVoices.length?thVoices.map(v=>`<option value="${esc(v.voiceURI)}">${esc(v.name)}</option>`).join(''):'<option value="">No Thai voice installed</option>';const p=pickVoice();if(p)sel.value=p.voiceURI;sel.disabled=!thVoices.length;}
+
+// ---------- navigation ----------
+let curTab='today';
+function go(tab){curTab=tab;$$('.tab-btn').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===tab));$$('.tab').forEach(s=>s.hidden=s.id!=='tab-'+tab);
+  if(tab==='today')renderToday();if(tab==='drills'&&!D.mode)drIntro();if(tab==='speak')trainer.view.draw();updateListener();}
+let toastT=0;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,6000);}
+
+// ---------- events ----------
+$$('.tab-btn').forEach(b=>b.onclick=()=>{go(b.dataset.tab);window.scrollTo(0,0);});
+$('#micBtn').onclick=toggleMic;$('#tMic').onclick=toggleMic;
+$('#slowBtn').onclick=()=>{S.set.slow=!S.set.slow;$('#slowBtn').setAttribute('aria-pressed',S.set.slow);save();};
+$('#tHear').onclick=()=>sayTarget(trainer.tg);
+$('#tShape').onclick=()=>{const tg=trainer.tg;tg.steps.length>1?hum(tg.steps.map(s=>s.t)):hum([tg.steps[0].t]);};
+$('#tAgain').onclick=()=>trainer.setTarget(trainer.tg);
+$('#stepper').onclick=e=>{const b=e.target.closest('.step');if(b)trainer.jump(+b.dataset.i);};
+$('#backBtn').onclick=()=>{const f=trainer.from;if(!f)return;go(f.tab);window.scrollTo(0,f.y||0);};
+$('#tonePick').innerHTML=TK.map(k=>`<button data-k="${k}" class="t-${k}" aria-pressed="false">${toneSVG(k)}${TONES[k].name}</button>`).join('');
+$('#tonePick').onclick=e=>{const b=e.target.closest('button');if(!b)return;trainer.setTarget(getTarget('t:'+b.dataset.k),null);sayTarget(trainer.tg);};
+$$('#modeSeg button').forEach(b=>b.onclick=()=>{trainer.mode=b.dataset.mode;trainer.view.mode=trainer.mode;trainer.view.free=[];$$('#modeSeg button').forEach(x=>x.setAttribute('aria-pressed',x===b));trainer.view.draw();updateListener();});
+$$('#laneSeg button').forEach(b=>b.onclick=()=>{S.set.lane=b.dataset.lane;$$('#laneSeg button').forEach(x=>x.setAttribute('aria-pressed',x===b));save();trainer.view.draw();D.sv&&D.sv.draw();});
+$$('[data-cal]').forEach(b=>b.onclick=()=>calHold(b.dataset.cal));
+$('#calReset').onclick=()=>{S.cal={...DEF().cal};S.fromV9=false;save(true);renderCal();trainer.view.draw();$('#calMsg').textContent='Back to the default range.';};
+$$('#dmenu button').forEach(b=>b.onclick=()=>openDrill(b.dataset.drill));
+$$('#learnNav button').forEach(b=>b.onclick=()=>renderLearn(b.dataset.learn));
+$$('#phCats button').forEach(b=>b.onclick=()=>{phCat=b.dataset.cat;renderPhrases();});
+$('#pbIn').oninput=renderPrice;$('#pbForm').onsubmit=e=>{e.preventDefault();renderPrice();};
+$('#pbRand').onclick=()=>{const n=randPrice();$('#pbIn').value=n;renderPrice();const tg=priceTarget(n);speak(tg.th,tg.steps.map(s=>s.t));};
+$('#plan').onclick=e=>{const b=e.target.closest('[data-plan]');if(b&&PLAN[+b.dataset.plan].a)PLAN[+b.dataset.plan].a();};
+$('#goalSel').onchange=e=>{S.set.goal=+e.target.value;save();renderToday();};
+$('#voiceSel').onchange=e=>{S.set.voice=e.target.value;save();renderSetup();const v=pickVoice();if(v)speak('สวัสดีครับ',null);};
+$('#bkDown').onclick=()=>{try{const blob=new Blob([JSON.stringify(S,null,1)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`thai-tone-coach-backup-${today()}.json`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);}catch(e){toast('Download failed in this browser.');}};
+$('#bkFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{try{const o=JSON.parse(rd.result);if(!o||o.v!==10||!o.cal)throw 0;const d=DEF();S={...d,...o,cal:{...d.cal,...o.cal},set:{...d.set,...(o.set||{})}};save(true);renderCal();renderToday();toast('Backup restored.');}catch(err){toast('That file is not a Thai Tone Coach backup.');}e.target.value='';};rd.readAsText(f);};
+$('#rstBtn').onclick=()=>{$('#rstAsk').hidden=false;$('#rstBtn').hidden=true;};
+$('#rstNo').onclick=()=>{$('#rstAsk').hidden=true;$('#rstBtn').hidden=false;};
+$('#rstYes').onclick=()=>{const cal=S.cal,set=S.set;S={...DEF(),cal,set};save(true);$('#rstAsk').hidden=true;$('#rstBtn').hidden=false;D.mode=null;renderToday();toast('Progress erased.');};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-say],[data-hum],[data-prac],[data-sayall]');if(!b)return;
+  if(b.dataset.prac)practice(b.dataset.prac);
+  else if(b.dataset.sayall!==undefined){const s=SETS[+b.dataset.sayall];if(!speakList(s.items.map(x=>x.th)))hum(s.items.map(x=>x.t));}
+  else if(b.dataset.hum)hum(b.dataset.hum.split(','));
+  else if(b.dataset.say!==undefined)speak(b.dataset.say,(b.dataset.tones||'').split(',').filter(Boolean));});
+['pointerdown','keydown'].forEach(ev=>document.addEventListener(ev,markActive,{passive:true}));
+setInterval(()=>{if(document.hidden)return;if(performance.now()-lastAct<45000){const r=dayRec();r.s++;if(r.s%15===0)save();}renderStats();if(curTab==='today'&&Math.floor(performance.now()/1000)%30===0)renderToday();},1000);
+window.addEventListener('pagehide',()=>save(true));
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',()=>{trainer.view.draw();D.sv&&D.sv.draw();});
+
+// ---------- init ----------
+$('#legend').innerHTML=TK.map(k=>`<div>${toneSVG(k)}<span><b class="t-${k}">${TONES[k].name}</b> <span class="note">${TONES[k].like}</span></span></div>`).join('');
+$('#slowBtn').setAttribute('aria-pressed',S.set.slow);$$('#laneSeg button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.lane===S.set.lane));
+trainer.init();renderCal();renderLearn('tones');renderPhrases();renderPrice();renderToday();micUI();
+if(window.speechSynthesis){loadVoices();speechSynthesis.addEventListener?speechSynthesis.addEventListener('voiceschanged',loadVoices):(speechSynthesis.onvoiceschanged=loadVoices);}
+document.fonts&&document.fonts.ready.then(()=>{trainer.view.draw();});
+let deferredInstall=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;$('#installBtn').hidden=false;});
+$('#installBtn').onclick=async()=>{if(!deferredInstall)return;deferredInstall.prompt();try{await deferredInstall.userChoice;}catch(e){}deferredInstall=null;$('#installBtn').hidden=true;};
+window.addEventListener('appinstalled',()=>{$('#installBtn').hidden=true;toast('Installed. Open Thai Tone Coach from your home screen.');});
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+window.__TTC={S:()=>S,numSyl,toneOf,sylls,WORDS,NUMS,LETTERS,PHRASES,SETS,POOL,CARDS,scoreSeg,engine,trainer,TONES,go,openDrill,dueCount,yin};
+}
+</script>
+</body>
+</html>
