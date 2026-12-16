@@ -1,5 +1,5 @@
 // Thai Practice offline cache. Bump VERSION whenever the app files change.
-const VERSION = 'thai-practice-4';
+const VERSION = 'thai-practice-5';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('thai-practice-') && k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim())); });

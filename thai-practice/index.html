@@ -1059,7 +1059,7 @@ document.addEventListener('DOMContentLoaded',function(){var n=LP.name;
                 <span id="hf-progress">Not started</span>
                 <span id="hf-wake-status">Screen: normal</span>
               </div>
-              <details class="mic-details" ontoggle="var e=document.getElementById('mic-log');if(this.open&&window.__micLogText)e.textContent=window.__micLogText();" style="margin-top:12px"><summary style="cursor:pointer;color:var(--ink-dim);font-size:14px">Mic details (for troubleshooting)</summary>
+              <details class="mic-details" ontoggle="var e=document.getElementById('mic-log');if(this.open&&window.__micLogText)e.textContent=window.__micLogText();" style="margin-top:12px"><summary style="cursor:pointer;color:var(--ink-dim);font-size:14px">Mic details (for troubleshooting, newest at top)</summary>
                 <pre id="mic-log" style="white-space:pre-wrap;font-size:13px;color:var(--ink-dim);max-height:220px;overflow:auto;margin:8px 0 0">Nothing yet.</pre></details>
 
               <div class="hf-tips">
@@ -2061,7 +2061,7 @@ document.addEventListener('DOMContentLoaded',function(){var n=LP.name;
          the next one may start. */
       var lastRecEndAt=0;
       function stopListening(){ if(activeStop) activeStop(); }
-      window.__micLogText=function(){ return micLog.length?micLog.join("\n"):"Nothing yet."; };
+      window.__micLogText=function(){ return micLog.length?micLog.slice().reverse().join("\n"):"Nothing yet."; }; /* newest first */
 
       /* --- One shared recognizer, reused for every listen ---
          Root cause of "stops hearing me after about five tries": the
@@ -2087,7 +2087,7 @@ document.addEventListener('DOMContentLoaded',function(){var n=LP.name;
          as a recovery, never once per try. */
       /* Mic log: the last 40 speech-service events, shown under Hands-Free ("Mic details") to diagnose a deaf mic. */
       var micLog=[];
-      function mlog(m){ var d=new Date(); micLog.push(("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2)+":"+("0"+d.getSeconds()).slice(-2)+"  "+m); if(micLog.length>40) micLog.shift(); var el=document.getElementById("mic-log"); if(el && el.offsetParent) el.textContent=micLog.join("\n"); }
+      function mlog(m){ var d=new Date(); micLog.push(("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2)+":"+("0"+d.getSeconds()).slice(-2)+"  "+m); if(micLog.length>40) micLog.shift(); var el=document.getElementById("mic-log"); if(el && el.offsetParent){ el.textContent=micLog.slice().reverse().join("\n"); el.scrollTop=0; } }
       var recEngine={
         rec:null,
         single:false, /* true after the service went deaf twice: listen one phrase per run (continuous off), which recovers more reliably */
