@@ -125,6 +125,8 @@ select,input[type=number],input[type=search]{font-size:16px;padding:10px 12px;bo
 .score-big.pop{animation:pop .45s ease-out}
 @keyframes pop{0%{transform:scale(1.25);opacity:.4}60%{transform:scale(.97);opacity:1}100%{transform:scale(1)}}
 .tryn{font-size:14px;color:var(--muted);font-weight:600}
+.levelfix{margin-top:12px;padding:12px 14px;border:2px solid var(--t-high);border-radius:12px;background:var(--bg)}
+.levelfix p{margin:0}
 .dots{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .dots span{font-size:13px;font-weight:700;border-radius:999px;padding:1px 8px;border:1.5px solid currentColor}
 .stepper{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
@@ -326,6 +328,7 @@ table.rules td b{font-weight:700}
             <div class="dots" id="trainDots"></div>
           </div>
         </div>
+        <div class="levelfix" id="tLevel" hidden></div>
         <div class="btnrow">
           <button class="btn" id="tHear">Hear it</button>
           <button class="btn" id="tShape">Hear the pitch shape</button>
@@ -661,7 +664,10 @@ let lastAct=-1e9;function markActive(){lastAct=performance.now();}
 let AC=null;
 function ac(){if(!AC){const C=window.AudioContext||window.webkitAudioContext;AC=new C();}if(AC.state==='suspended')AC.resume();return AC;}
 function rangeSt(){const c=S.cal;return{lo:12*Math.log2(c.low/c.mid),hi:12*Math.log2(c.high/c.mid)};}
-function vToSt(v){const r=rangeSt();return v>=0?v*r.hi:-v*r.lo;}
+// Tone shapes use a typical speaking range around your normal voice, stretched at most 25% either way by your own setup,
+// so an unusually deep hum or a very high "Hey!" can't distort them.
+function tplRange(){const r=rangeSt(),f=clamp((r.hi-r.lo)/2/5.755,.8,1.25);return{lo:-4.69*f,hi:6.82*f};}
+function vToSt(v){const r=tplRange();return v>=0?v*r.hi:-v*r.lo;}
 function curveAt(c,x){const s=clamp(x,0,1)*(c.length-1),i=Math.floor(s),j=Math.min(c.length-1,i+1),f=s-i;return c[i]*(1-f)+c[j]*f;}
 function hum(list){try{const ctx=ac(),per=S.set.slow?1.0:0.62,gap=0.14,t=ctx.currentTime+0.05,total=list.length*(per+gap);
   const o=ctx.createOscillator(),f=ctx.createBiquadFilter(),g=ctx.createGain();o.type='sawtooth';f.type='lowpass';f.frequency.value=1100;g.gain.setValueAtTime(0,t);
@@ -719,7 +725,7 @@ const engine={on:false,listener:null,hooks:new Set(),mutedUntil:0,floor:0.004,hi
 let micBlocked=false;
 
 // ---------- scoring ----------
-function tolSt(){const r=rangeSt(),f={easy:.55,normal:.4,strict:.28}[S.set.lane]||.4;return f*(r.hi-r.lo)/2;}
+function tolSt(){const r=tplRange(),f={easy:.55,normal:.4,strict:.28}[S.set.lane]||.4;return f*(r.hi-r.lo)/2;}
 function interpPts(p,x){if(x<=p[0].x)return p[0].st;for(let i=1;i<p.length;i++){if(p[i].x>=x){const a=p[i-1],b=p[i],f=(x-a.x)/((b.x-a.x)||1);return a.st+(b.st-a.st)*f;}}return p[p.length-1].st;}
 // Scoring compares your pitch with all five tone models, the way a listener would.
 // Each model keeps its average level, but its pitch movement may shrink to 45% or grow to 120% (everyday
@@ -727,32 +733,50 @@ function interpPts(p,x){if(x<=p[0].x)return p[0].st;for(let i=1;i<p.length;i++){
 const NAT=.8; // the lane starts at the size of everyday speech
 const tmpl=(k,x)=>vToSt(curveAt(TONES[k].curve,x));
 function tMean(k){let s=0;for(let i=0;i<16;i++)s+=tmpl(k,.06+.88*i/15);return s/16;}
-const SCORE={piv:.5}; // pitch movement is scaled around this share of the model's average level (0 = your normal voice)
+const SCORE={piv:.5,mode:'cap',robust:false,drift:.22,dpen:0}; // pitch movement is scaled around this share of the model's average level (0 = your normal voice)
 function laneAt(k,x,a,b){const m=SCORE.piv*tMean(k);return m+a+b*(tmpl(k,x)-m);}
-function driftSt(){const r=rangeSt();return .22*(r.hi-r.lo)/2;}
+function driftSt(){const r=tplRange();return SCORE.drift*(r.hi-r.lo)/2;}
 function fitTone(k,xs,u,wt,W){const m=SCORE.piv*tMean(k),sh=xs.map(x=>tmpl(k,x)-m),A=driftSt();let best=null;
-  for(let b=.45;b<=1.2001;b+=.05){let sa=0;for(let i=0;i<u.length;i++)sa+=wt[i]*(u[i]-m-b*sh[i]);const a=clamp(sa/W,-A,A);
-    let se=0;for(let i=0;i<u.length;i++){const d=u[i]-(m+a+b*sh[i]);se+=wt[i]*d*d;}const e=Math.sqrt(se/W);if(!best||e<best.e)best={k,e,a,b};}
+  const lam=SCORE.dpen;
+  for(let b=.45;b<=1.2001;b+=.05){let sa=0;for(let i=0;i<u.length;i++)sa+=wt[i]*(u[i]-m-b*sh[i]);const a=clamp(sa/(W*(1+lam*lam)),-A,A);
+    const err=u.map((v,i)=>{const d=v-(m+a+b*sh[i]);return wt[i]*d*d;});
+    // robust: ignore the 2 worst points (a pitch blip at a consonant or a creaky dive as the voice stops)
+    const drop=SCORE.robust?2:0,kept=err.map((x,i)=>[x,i]).sort((p,q)=>p[0]-q[0]).slice(0,err.length-drop);
+    // shifting the whole voice up or down costs a little, so a tone that fits without a shift wins a near-tie
+    const e=Math.sqrt(kept.reduce((t,[x])=>t+x,0)/kept.reduce((t,[,i])=>t+wt[i],0)+lam*lam*a*a);if(!best||e<best.e)best={k,e,a,b};}
   return best;}
 function scoreSeg(seg,tone){const fit=seg.pts.map(p=>({x:p.ms/seg.dur,st:p.st})),pts=fit.filter(p=>p.x>=.06&&p.x<=.94);if(pts.length<4)return null;
   const N=16,xs=[],u=[];for(let i=0;i<N;i++){const x=.06+.88*i/(N-1);xs.push(x);u.push(interpPts(pts,x));}
   const wt=xs.map((_,i)=>.6+.8*i/(N-1)),W=wt.reduce((a,b)=>a+b,0),tol=tolSt();
   const fits=TK.map(k=>fitTone(k,xs,u,wt,W)),me=fits.find(f=>f.k===tone),rival=fits.filter(f=>f.k!==tone).sort((a,b)=>a.e-b.e)[0];
-  let score=Math.round(100*clamp(1-(me.e-.25*tol)/(.75*tol),0,1)),closest=tone;
-  if(rival.e<me.e){closest=rival.k;score=Math.min(score,rival.e<me.e*.8?45:60);}
+  const q=clamp(1-(me.e-.25*tol)/(.75*tol),0,1);let score=Math.round(100*q),closest=tone;
+  // another tone fits better: lose points in proportion to how much better (a near-tie costs almost nothing)
+  if(rival.e<me.e){const d=me.e-rival.e;if(SCORE.mode==='cap'){closest=rival.k;score=Math.min(score,rival.e<me.e*.8?45:60);}
+    else if(SCORE.mode==='cap2'){if(d>.1*tol){closest=rival.k;score=Math.min(score,rival.e<me.e*.8?45:60);}}
+    else{score=Math.round(Math.max(0,100*q-60*clamp(d/(.45*tol),0,1)));if(d>.12*tol)closest=rival.k;}}
   const t=xs.map(x=>laneAt(tone,x,me.a,me.b)),tn=xs.map(x=>laneAt(tone,x,0,NAT));
-  return{score,closest,a:me.a,b:me.b,e:me.e,offset:avg(u)-avg(t),du:avg(u.slice(-4))-avg(u.slice(0,4)),dtN:avg(tn.slice(-4))-avg(tn.slice(0,4)),tol,fit};}
+  return{score,closest,lvl:avg(u),a:me.a,b:me.b,e:me.e,offset:avg(u)-avg(t),du:avg(u.slice(-4))-avg(u.slice(0,4)),dtN:avg(tn.slice(-4))-avg(tn.slice(0,4)),tol,fit};}
 function feedback(r,tone){const m=[],nm=k=>TONES[k].name.toLowerCase();
-  if(r.closest!==tone)m.push(`That sounded closer to a ${nm(r.closest)} tone.`);else if(r.score>=80)m.push(`Clear ${nm(tone)} tone.`);
+  const pair=[tone,r.closest].sort().join(),dl=r.lvl-tMean(tone);let lvlMsg=false;
+  if(r.closest!==tone&&(pair==='low,mid'||pair==='high,mid')&&Math.abs(dl)>.6){lvlMsg=true;m.push(`It sat ${dl<0?'lower':'higher'} than your normal voice, so it sounded like a ${nm(r.closest)} tone.`);}
+  else if(r.closest!==tone&&pair==='low,mid')m.push(tone==='mid'?'It sank too much, so it sounded like a low tone. Keep it level.':'Too level, so it sounded like a mid tone. Let it sink lower toward the end.');
+  else if(r.closest!==tone&&pair==='high,mid')m.push(tone==='mid'?'It climbed, so it sounded like a high tone. Keep it level.':'Too flat, so it sounded like a mid tone. Let it climb toward the end.');
+  else if(r.closest!==tone)m.push(`That sounded closer to a ${nm(r.closest)} tone.`);else if(r.score>=80)m.push(`Clear ${nm(tone)} tone.`);
   if(tone==='falling'&&r.du>r.dtN*.35)m.push('Not enough fall. Start a little higher and let it drop.');
   if(tone==='rising'&&r.du<r.dtN*.35)m.push('Not enough rise. Dip first, then lift at the end.');
   if(tone==='high'&&r.du<.5)m.push('Let it climb a little toward the end.');
   if(tone==='low'&&r.du>1.2)m.push('It bounced up at the end (an English habit). Keep it low.');
   if(tone==='mid'&&Math.abs(r.du)>2.5)m.push(r.du>0?'It rose. Keep it level and relaxed.':'It sank. Keep it level, like a calm "uh-huh".');
-  if(r.offset>.3*r.tol)m.push('Overall a bit high. Relax down.');else if(r.offset<-.3*r.tol)m.push('Overall a bit low. Lift up a little.');
+  if(!lvlMsg){if(r.offset>.3*r.tol)m.push('Overall a bit high. Relax down.');else if(r.offset<-.3*r.tol)m.push('Overall a bit low. Lift up a little.');}
   if(!m.length)m.push(r.score>=60?'Close. Small adjustments only.':'Follow the shape of the coloured lane.');return m.join(' ');}
 const subLine=r=>`Closest tone: ${TONES[r.closest].name} · Pitch movement: ${r.b<.6?'small':r.b>1.05?'big':'about right'}`;
 function showScore(el,score){el.textContent=score+'%';el.style.color=scoreColor(score);el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop');buzz(score>=75?[30,40,30]:20);}
+const MIDLOG=[];
+function midTrack(seg,r,box){const st=seg.pts.map(p=>p.st).sort((a,b)=>a-b),core=st.slice(Math.floor(st.length*.15),Math.ceil(st.length*.85)),med=core[core.length>>1];
+  MIDLOG.push({hz:S.cal.mid*Math.pow(2,med/12),c:r.closest});if(MIDLOG.length>4)MIDLOG.shift();renderLevelFix(box);}
+function renderLevelFix(box){if(!box)return;const last=MIDLOG.slice(-3),dir=last.length===3&&last.every(x=>x.c==='low')?'lower':last.length===3&&last.every(x=>x.c==='high')?'higher':null;
+  if(!dir){box.hidden=true;return;}const hz=Math.round(last.map(x=>x.hz).sort((a,b)=>a-b)[1]);box.hidden=false;
+  box.innerHTML=`<p><b>Your last three Mid tones all sat ${dir} than your voice setup (${S.cal.mid} Hz).</b> A Mid tone is simply your normal speaking pitch, so your setup is probably a little off.</p><div class="btnrow"><button class="btn primary" data-lvl="${hz}">Use ${hz} Hz as my normal voice</button></div>`;}
 const scoreColor=s=>s>=75?'var(--ok)':s>=50?'var(--warn)':'var(--bad)';
 
 // ---------- canvas view ----------
@@ -817,7 +841,7 @@ const trainer={view:null,tg:null,idx:0,res:[],from:null,mode:'syl',scores:[],pen
     if(!r){$('#trainFb').textContent='Too short to judge. Hold the vowel a little longer.';this.view.draw();return;}
     this.view.ghost=this.view.fit;this.view.fit=r.fit;this.view.ab={a:r.a,b:r.b};this.view.draw();rec('say:'+tone,r.score);if(r.score>=70)addXP(10);else if(r.score>=50)addXP(5);
     this.scores.push(r.score);if(this.scores.length>8)this.scores.shift();
-    this.tries=(this.tries||0)+1;showScore($('#trainScore'),r.score);$('#trainFb').textContent=feedback(r,tone);
+    this.tries=(this.tries||0)+1;showScore($('#trainScore'),r.score);if(tone==='mid')midTrack(seg,r,$('#tLevel'));$('#trainFb').textContent=feedback(r,tone);
     $('#trainSub').innerHTML=`<span class="tryn">Try ${this.tries}</span> · `+esc(subLine(r));$('#trainDots').innerHTML='<span class="sub" style="border:0;padding:0">Recent:</span>'+this.scores.map(s=>`<span style="color:${scoreColor(s)}">${s}</span>`).join('');
     if(multi){this.res[this.idx]=r.score;if(this.idx<this.tg.steps.length-1){this.render();this.pend=setTimeout(()=>this.advance(),1100);}
       else{const a=Math.round(avg(this.res.filter(x=>x!=null)));$('#trainFb').textContent+=` Phrase done: average ${a}%. Say it again to start over, or tap a syllable to redo just that one.`;$('#tAgain').hidden=false;this.render();this.idx=this.tg.steps.length;}}}
@@ -826,7 +850,7 @@ const trainer={view:null,tg:null,idx:0,res:[],from:null,mode:'syl',scores:[],pen
 // ---------- calibration ----------
 const CAL={
   low:{n:1,title:'Lowest comfortable hum',how:'Close your lips and hum “mmm” at the lowest pitch that still feels easy, like a sleepy, relaxed “mmm”. Don’t growl or strain.',ex:.78,cut:550,lab:'a low, relaxed hum'},
-  mid:{n:2,title:'Normal speaking voice',how:'Say “uhhh” in your everyday talking voice, the pitch you use when you answer “uh-huh” to a friend. Keep it calm and steady.',ex:1,cut:1100,lab:'a calm, everyday “uhhh”'},
+  mid:{n:2,title:'Normal speaking voice',how:'Say “maa… maa… maa…” (มา, “come”) in your relaxed talking voice, with a short pause between each one, the way you’d chat with a friend. Keep going until the bar fills. Don’t hold one long note.',ex:1,cut:1100,lab:'a relaxed “maa… maa… maa…”'},
   high:{n:3,title:'High call',how:'Call “heyyy” as if you’re getting a friend’s attention across a room, and hold the “eyyy”. High and bright, but not a scream or a falsetto.',ex:1.5,cut:1900,lab:'a high, held “heyyy”'}};
 const CK=['low','mid','high'];
 let calBusy=null,calRun=0,calGuided=false;
@@ -835,11 +859,14 @@ function buzz(p){try{navigator.vibrate&&navigator.vibrate(p);}catch(e){}}
 function blip(freq,dur,when=0,vol=.2,type='sine'){try{const c=ac(),t=c.currentTime+.02+when,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.012);g.gain.exponentialRampToValueAtTime(.0005,t+dur);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+dur+.03);}catch(e){}}
 const SFX={tick:()=>{blip(660,.09);engine.muteFor(200);},go:()=>{blip(1046,.2,0,.24);engine.muteFor(320);},
   done:()=>{blip(784,.13);blip(988,.13,.11);blip(1319,.28,.22);engine.muteFor(650);},fail:()=>{blip(260,.22,0,.22,'triangle');blip(196,.32,.17,.22,'triangle');engine.muteFor(650);}};
-function demoVoice(k){try{const c=ac(),d=CAL[k],t=c.currentTime+.05,dur=1.8,hz=118*d.ex,o=c.createOscillator(),f=c.createBiquadFilter(),g=c.createGain(),l=c.createOscillator(),lg=c.createGain();
+function demoVoice(k){if(k==='mid'){[0,.75,1.5].forEach(o=>demoMaa(o));engine.muteFor(2600);return;}try{const c=ac(),d=CAL[k],t=c.currentTime+.05,dur=1.8,hz=118*d.ex,o=c.createOscillator(),f=c.createBiquadFilter(),g=c.createGain(),l=c.createOscillator(),lg=c.createGain();
   o.type='sawtooth';o.frequency.setValueAtTime(k==='high'?hz*1.06:hz,t);if(k==='high')o.frequency.linearRampToValueAtTime(hz,t+.25);
   l.frequency.value=5;lg.gain.value=hz*.006;l.connect(lg);lg.connect(o.frequency);f.type='lowpass';f.frequency.value=d.cut;
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.16,t+.08);g.gain.setValueAtTime(.16,t+dur-.15);g.gain.linearRampToValueAtTime(0,t+dur);
   o.connect(f);f.connect(g);g.connect(c.destination);o.start(t);l.start(t);o.stop(t+dur+.05);l.stop(t+dur+.05);engine.muteFor((dur+.4)*1000);}catch(e){}}
+function demoMaa(off){try{const c=ac(),t=c.currentTime+.05+off,hz=118,o=c.createOscillator(),f=c.createBiquadFilter(),g=c.createGain();o.type='sawtooth';o.frequency.setValueAtTime(hz*1.01,t);o.frequency.linearRampToValueAtTime(hz*.97,t+.42);
+  f.type='lowpass';f.frequency.setValueAtTime(500,t);f.frequency.linearRampToValueAtTime(1300,t+.08);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.16,t+.06);g.gain.setValueAtTime(.16,t+.34);g.gain.linearRampToValueAtTime(0,t+.44);
+  o.connect(f);f.connect(g);g.connect(c.destination);o.start(t);o.stop(t+.5);}catch(e){}}
 function renderCal(){const box=$('#calRows');if(!box.children.length)box.innerHTML=CK.map(k=>`<div class="crow" id="calc-${k}"><div class="cnum">${CAL[k].n}</div><div>
   <div class="ctitle"><span>${CAL[k].title}</span><span class="cval" id="cal-${k}"></span></div><div class="cdir">${CAL[k].how}</div>
   <div class="prog"><i></i></div><div class="cstate" id="cs-${k}"></div>
@@ -857,7 +884,7 @@ async function calRecord(level){if(!engine.on&&!(await engine.start()))return'no
   for(const n of [3,2,1]){if(run!==calRun)return'stopped';num.textContent=n;st.textContent=`Get ready: ${CAL[level].lab}. Starting in ${n}…`;SFX.tick();buzz(25);await wait(750);}
   if(run!==calRun)return'stopped';
   SFX.go();buzz(120);row.className='crow listening';num.textContent='●';st.textContent='Go! Hold it steady…';await wait(330);
-  const samples=[],NEED=2000,MAX=8000,t0=performance.now();let voiced=0,last=performance.now();
+  const samples=[],NEED=2000,MAX=level==='mid'?11000:8000,t0=performance.now();let voiced=0,last=performance.now();
   const hook=(hz,now)=>{const dt=Math.min(50,now-last);last=now;if(hz){samples.push(hz);voiced+=dt;}};engine.hooks.add(hook);
   await new Promise(res=>{const iv=setInterval(()=>{if(run!==calRun){clearInterval(iv);res();return;}const p=Math.min(1,voiced/NEED);bar.style.width=p*100+'%';
     const h=samples.length?Math.round(samples[samples.length-1]):0;st.textContent=p>=1?'Got it':h?`Hearing ${h} Hz · keep going, ${((NEED-voiced)/1000).toFixed(1)} s left`:'Listening… start your sound now';
@@ -873,6 +900,7 @@ async function calAll(){if(calGuided||calBusy){calStop();return;}calGuided=true;
   for(let i=0;i<3;i++){const k=CK[i],r=await calRecord(k);if(r!=='ok'){if(r==='fail')$('#calMsg').textContent=`Setup paused at step ${i+1}. Tap “Try again” on that step, then “Start voice setup” to finish.`;calGuided=false;renderCal();return;}
     if(i<2){$('#calMsg').textContent=`Step ${i+1} done. Next: ${CAL[CK[i+1]].title.toLowerCase()}. Read its tip below.`;await wait(2200);if(!calGuided)return;}}
   calGuided=false;renderCal();$('#calMsg').textContent=`All set. Your range is ${S.cal.low}–${S.cal.high} Hz, and the lanes now fit your voice.`+rangeNote();}
+function shiftCal(hz){const c=S.cal,r=hz/c.mid;c.low=Math.round(c.low*r);c.high=Math.round(c.high*r);c.mid=Math.round(hz);c.set=true;save(true);trainer.view.draw();}
 function rangeNote(){const r=S.cal.raw||{},n=[];if(r.high&&r.mid&&r.high<r.mid*1.25)n.push('your high call was close to your normal voice, so redo step 3 with a bigger, brighter “heyyy”');
   if(r.low&&r.mid&&r.low>r.mid*.93)n.push('your hum was close to your normal voice, so redo step 1 a little lower');return n.length?' One thing to check: '+n.join(', and ')+'.':'';}
 function applyCal(level,hz){const c=S.cal,g=1.12,before={...c};c[level]=Math.round(hz);
@@ -937,11 +965,11 @@ function drWord(){D.done=false;
 const sayL={onLive(seg){if(!D.sv)return;$('#sayMsg')&&($('#sayMsg').hidden=true);D.sv.live=seg;D.sv.draw();},onDiscard(){if(D.sv){D.sv.live=null;D.sv.draw();}},
   onSyllable(seg){if(!D.sv||!D.cur)return;const k=D.cur.t,r=scoreSeg(seg,k);D.sv.live=null;if(!r){$('#sayFb').textContent='Too short to judge. Hold the vowel a little longer.';D.sv.draw();return;}
     D.sv.ghost=D.sv.fit;D.sv.fit=r.fit;D.sv.ab={a:r.a,b:r.b};D.sv.draw();rec('say:'+k,r.score);if(r.score>=70)addXP(10);else if(r.score>=50)addXP(5);
-    D.tries=(D.tries||[]).concat(r.score).slice(-8);showScore($('#sayScore'),r.score);$('#sayFb').textContent=feedback(r,k);$('#saySub').innerHTML=`<span class="tryn">Try ${D.tries.length}</span> · `+esc(subLine(r));$('#sayDots').innerHTML='<span class="sub" style="border:0;padding:0">This word:</span>'+D.tries.map(x=>`<span style="color:${scoreColor(x)}">${x}</span>`).join('');const mt=$('#dbox .meta');if(mt)mt.textContent=skillLine('say',k);}};
+    D.tries=(D.tries||[]).concat(r.score).slice(-8);showScore($('#sayScore'),r.score);if(k==='mid')midTrack(seg,r,$('#sayLevel'));$('#sayFb').textContent=feedback(r,k);$('#saySub').innerHTML=`<span class="tryn">Try ${D.tries.length}</span> · `+esc(subLine(r));$('#sayDots').innerHTML='<span class="sub" style="border:0;padding:0">This word:</span>'+D.tries.map(x=>`<span style="color:${scoreColor(x)}">${x}</span>`).join('');const mt=$('#dbox .meta');if(mt)mt.textContent=skillLine('say',k);}};
 function drSay(){D.done=false;D.tries=[];const k=pickTone('say',D.focus),it=rnd(POOL.filter(w=>w.t===k));D.cur=it;
   dbox(`<div class="dh"><h2>Say it</h2><span class="meta">${skillLine('say',k)}</span></div><div class="say-grid"><div><div class="th-xl">${esc(it.th)}</div><div class="rom">${romHTML(it.steps)}</div><p>“${esc(it.en)}” ${tag(k)}</p><p class="note">${TONES[k].body}</p>
   <div class="btnrow"><button class="btn" data-say="${esc(it.th)}" data-tones="${k}">Hear it</button><button class="btn" data-hum="${k}">Hear the shape</button></div></div>
-  <div><div class="fig small"><canvas id="sayCanvas"></canvas><div class="fig-msg" id="sayMsg">${engine.on?'Listening. Say the word.':'Turn on the mic to start.'}</div></div><div class="score-row"><div class="score-big" id="sayScore">–</div><div><div class="fb" id="sayFb">Say it as many times as you like. Each try is scored.</div><div class="sub" id="saySub"></div><div class="dots" id="sayDots"></div></div></div></div></div>
+  <div><div class="fig small"><canvas id="sayCanvas"></canvas><div class="fig-msg" id="sayMsg">${engine.on?'Listening. Say the word.':'Turn on the mic to start.'}</div></div><div class="score-row"><div class="score-big" id="sayScore">–</div><div><div class="fb" id="sayFb">Say it as many times as you like. Each try is scored.</div><div class="sub" id="saySub"></div><div class="dots" id="sayDots"></div></div></div><div class="levelfix" id="sayLevel" hidden></div></div></div>
   <div class="btnrow"><button class="btn primary" id="sayMic"${engine.on?' hidden':''}>Turn on mic</button><button class="btn primary" id="sayNext">Next word</button></div>`);
   D.sv=new TraceView($('#sayCanvas'));D.sv.tone=k;$('#sayMic').onclick=()=>engine.start();$('#sayNext').onclick=()=>{D.sv&&D.sv.destroy();D.sv=null;drSay();updateListener();};}
 function pickLetter(){return wpick(LETTERS,l=>1/(1+(S.lc[l.g]||0))**2);}
@@ -1084,7 +1112,8 @@ $('#bkFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new Fi
 $('#rstBtn').onclick=()=>{$('#rstAsk').hidden=false;$('#rstBtn').hidden=true;};
 $('#rstNo').onclick=()=>{$('#rstAsk').hidden=true;$('#rstBtn').hidden=false;};
 $('#rstYes').onclick=()=>{const cal=S.cal,set=S.set;S={...DEF(),cal,set};save(true);$('#rstAsk').hidden=true;$('#rstBtn').hidden=false;D.mode=null;renderToday();toast('Progress erased.');};
-document.addEventListener('click',e=>{const b=e.target.closest('[data-say],[data-hum],[data-prac],[data-sayall]');if(!b)return;
+document.addEventListener('click',e=>{const lv=e.target.closest('[data-lvl]');if(lv){shiftCal(+lv.dataset.lvl);MIDLOG.length=0;$$('.levelfix').forEach(x=>x.hidden=true);renderCal();toast(`Normal voice set to ${S.cal.mid} Hz. Try the Mid tone again.`);return;}
+  const b=e.target.closest('[data-say],[data-hum],[data-prac],[data-sayall]');if(!b)return;
   if(b.dataset.prac)practice(b.dataset.prac);
   else if(b.dataset.sayall!==undefined){const s=SETS[+b.dataset.sayall];if(!speakList(s.items.map(x=>x.th)))hum(s.items.map(x=>x.t));}
   else if(b.dataset.hum)hum(b.dataset.hum.split(','));
