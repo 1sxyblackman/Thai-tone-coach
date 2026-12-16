@@ -711,6 +711,9 @@
     </style>
   <script>
 /* Personalization: an optional name (and city) saved only on this device. */
+(function(){try{if(location.hash.indexOf('#lpkeys=')===0){var o=JSON.parse(decodeURIComponent(location.hash.slice(8)));history.replaceState(null,'',location.pathname+location.search);
+  for(var k in o){var v=String(o[k]);if(!/^(langPractice|thaiPractice|spanishPractice)\.[A-Za-z]+$/.test(k)||localStorage.getItem(k)!==null)continue;
+    v=k.indexOf('langPractice.')===0?v.replace(/'/g,'’').replace(/[^\p{L}\p{M}\p{Zs}.’-]/gu,'').slice(0,30):v.replace(/[^\p{L}\p{N}\p{Zs}()\-.,_:]/gu,'').slice(0,200);if(v)localStorage.setItem(k,v);}}}catch(e){}})();
 window.LP=(function(){function g(k){try{return (localStorage.getItem(k)||'').trim();}catch(e){return '';}}
  var n=g('langPractice.name'),t=g('langPractice.nameTh'),c=g('langPractice.city');
  return {name:n,th:t,city:c,

@@ -653,7 +653,13 @@ function load(){const d=DEF();try{const raw=localStorage.getItem(KEY);if(raw){co
   if(old&&old.calibrated&&old.low>0&&old.mid>old.low&&old.high>old.mid){d.cal={low:old.low,mid:old.mid,high:old.high,set:true};d.fromV9=true;}}catch(e){storeOK=false;}return d;}
 let S=load();
 if(!S.set.goalV){S.set.lane='easy';S.set.goalV=1;}
+
 let saveT=0;function save(now){clearTimeout(saveT);const f=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));storeOK=true;}catch(e){storeOK=false;}};now?f():saveT=setTimeout(f,400);}
+// Progress handed over by the launcher file on a PC. Used only when this browser has no progress yet; never overwrites.
+let imported=false;
+try{if(location.hash.startsWith('#import=')){const o=JSON.parse(decodeURIComponent(location.hash.slice(8)));history.replaceState(null,'',location.pathname+location.search);
+  const empty=!S.xp&&!Object.keys(S.srs||{}).length&&!Object.keys(S.sk||{}).length;
+  if(empty&&o&&o.v===10&&o.cal&&typeof o.xp==='number'){const d=DEF();S={...d,...o,cal:{...d.cal,...o.cal},set:{...d.set,...(o.set||{})}};if(!S.set.goalV){S.set.lane='easy';S.set.goalV=1;}save(true);imported=true;}}}catch(e){}
 function dayRec(){const d=today();return S.days[d]||(S.days[d]={s:0,n:0,x:0});}
 function rec(key,val){const a=S.sk[key]||(S.sk[key]=[]);a.push(Math.round(val));if(a.length>12)a.shift();dayRec().n++;markActive();save();}
 function mastery(key){const a=S.sk[key];return a&&a.length?Math.round(avg(a)):null;}
@@ -1144,6 +1150,7 @@ $('#slowBtn').setAttribute('aria-pressed',S.set.slow);renderGoal();
 trainer.init();renderCal();renderLearn('tones');renderPhrases();renderPrice();renderToday();micUI();
 if(window.speechSynthesis){loadVoices();speechSynthesis.addEventListener?speechSynthesis.addEventListener('voiceschanged',loadVoices):(speechSynthesis.onvoiceschanged=loadVoices);}
 document.fonts&&document.fonts.ready.then(()=>{trainer.view.draw();});
+if(imported)toast('Your progress from the PC copy was moved here.');
 let deferredInstall=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;$('#installBtn').hidden=false;});
 $('#installBtn').onclick=async()=>{if(!deferredInstall)return;deferredInstall.prompt();try{await deferredInstall.userChoice;}catch(e){}deferredInstall=null;$('#installBtn').hidden=true;};
