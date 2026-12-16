@@ -1,6 +1,6 @@
 // spanish-practice offline cache. Bump N whenever the app files change. (Device versions are built from this file.)
 const PREFIX = 'windows-spanish-practice-';
-const VERSION = PREFIX + '9';
+const VERSION = PREFIX + '10';
 const VENDOR = '../../vendor/';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
