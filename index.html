@@ -328,6 +328,7 @@ table.rules td b{font-weight:700}
           <button class="btn" id="tShape">Hear the pitch shape</button>
           <button class="btn primary" id="tMic">Turn on mic</button>
           <button class="btn" id="tAgain" hidden>Start phrase again</button>
+          <button class="btn" id="tCal">Voice setup</button>
         </div>
       </div>
       <aside class="side">
@@ -1064,6 +1065,7 @@ $$('#modeSeg button').forEach(b=>b.onclick=()=>{trainer.mode=b.dataset.mode;trai
 $$('#laneSeg button').forEach(b=>b.onclick=()=>{S.set.lane=b.dataset.lane;$$('#laneSeg button').forEach(x=>x.setAttribute('aria-pressed',x===b));save();trainer.view.draw();D.sv&&D.sv.draw();});
 $('#calRows').onclick=e=>{const ex=e.target.closest('[data-ex]');if(ex){if(!calBusy)demoVoice(ex.dataset.ex);return;}const b=e.target.closest('[data-cal]');if(!b)return;if(calBusy){calStop();return;}calRecord(b.dataset.cal);};
 $('#calAll').onclick=calAll;
+$('#tCal').onclick=()=>$('#calPanel').scrollIntoView({behavior:'smooth',block:'start'});
 $('#calReset').onclick=()=>{if(calBusy)calStop();S.cal={...DEF().cal};S.fromV9=false;save(true);renderCal();trainer.view.draw();$('#calMsg').textContent='Back to the default range.';};
 $$('#dmenu button').forEach(b=>b.onclick=()=>openDrill(b.dataset.drill));
 $$('#learnNav button').forEach(b=>b.onclick=()=>renderLearn(b.dataset.learn));
