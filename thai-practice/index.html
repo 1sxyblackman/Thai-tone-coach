@@ -1059,8 +1059,10 @@ document.addEventListener('DOMContentLoaded',function(){var n=LP.name;
                 <span id="hf-progress">Not started</span>
                 <span id="hf-wake-status">Screen: normal</span>
               </div>
-              <details class="mic-details" ontoggle="var e=document.getElementById('mic-log');if(this.open&&window.__micLogText)e.textContent=window.__micLogText();" style="margin-top:12px"><summary style="cursor:pointer;color:var(--ink-dim);font-size:14px">Mic details (for troubleshooting, newest at top)</summary>
-                <pre id="mic-log" style="white-space:pre-wrap;font-size:13px;color:var(--ink-dim);max-height:220px;overflow:auto;margin:8px 0 0">Nothing yet.</pre></details>
+              <details class="mic-details" ontoggle="if(this.open&&window.__micRender)window.__micRender();" style="margin-top:12px"><summary style="cursor:pointer;color:var(--ink-dim);font-size:14px">Mic details (for troubleshooting, newest at top)</summary>
+                <div id="mic-sum" style="font-size:15px;margin:8px 0 6px;line-height:1.45"></div>
+                <button type="button" class="btn btn-ghost btn-small" onclick="window.__micCopy&&window.__micCopy(this)">Copy log</button>
+                <pre id="mic-log" style="white-space:pre-wrap;font-size:14px;color:var(--ink-dim);max-height:220px;overflow:auto;margin:8px 0 0">Nothing yet.</pre></details>
 
               <div class="hf-tips">
                 <strong>How a round works — all by voice:</strong>
@@ -2086,8 +2088,46 @@ document.addEventListener('DOMContentLoaded',function(){var n=LP.name;
          wedges (onend never arrives), the engine replaces it — once,
          as a recovery, never once per try. */
       /* Mic log: the last 40 speech-service events, shown under Hands-Free ("Mic details") to diagnose a deaf mic. */
-      var micLog=[];
-      function mlog(m){ var d=new Date(); micLog.push(("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2)+":"+("0"+d.getSeconds()).slice(-2)+"  "+m); if(micLog.length>40) micLog.shift(); var el=document.getElementById("mic-log"); if(el && el.offsetParent){ el.textContent=micLog.slice().reverse().join("\n"); el.scrollTop=0; } }
+      var MICLOG_KEY="thaiPractice.micLog";
+      var micLog=[], micStats={heard:0,normal:0,fixes:0,problems:0,last:""};
+      try{ var mlSaved=JSON.parse(localStorage.getItem(MICLOG_KEY)||"null"); if(mlSaved&&mlSaved.length){ micLog=mlSaved.slice(-79); micLog.push("-- app reopened --"); } }catch(e){}
+      /* Speech-service error codes in plain words. "normal" ones happen in everyday use (silence timeouts, the app
+         closing a listen) and are already handled; "problem" ones are what to look at when listening fails. */
+      var MIC_ERR={
+        "no-speech":["normal","no speech yet: the listener timed out in silence and reopens"],
+        "aborted":["normal","listener closed by the app"],
+        "network":["problem","network: couldn't reach the speech service"],
+        "audio-capture":["problem","microphone busy or unavailable"],
+        "not-allowed":["problem","microphone blocked for this page"],
+        "service-not-allowed":["problem","speech service blocked by the browser or phone"],
+        "language-not-supported":["problem","this language isn't supported by the speech service"],
+        "bad-grammar":["problem","speech service rejected the request"]
+      };
+      var micSaveT=0;
+      function mlog(m, kind){
+        var d=new Date(), mark=kind==="problem"?"!! ":kind==="fix"?">> ":"";
+        if(kind==="problem"){ micStats.problems++; micStats.last=m; } else if(kind==="fix") micStats.fixes++; else if(kind==="normal") micStats.normal++; else if(kind==="heard") micStats.heard++;
+        micLog.push(("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2)+":"+("0"+d.getSeconds()).slice(-2)+"  "+mark+m);
+        if(micLog.length>80) micLog.shift();
+        clearTimeout(micSaveT); micSaveT=setTimeout(function(){ try{ localStorage.setItem(MICLOG_KEY, JSON.stringify(micLog)); }catch(e){} },800);
+        micRender();
+      }
+      function micErr(code){ var e=MIC_ERR[code]; if(e) mlog(e[1], e[0]); else mlog("other speech-service error: "+code, "problem"); }
+      function micSummary(){
+        if(!(micStats.heard||micStats.normal||micStats.fixes||micStats.problems)) return "Nothing logged since the app opened.";
+        return "Since the app opened: words heard: "+micStats.heard+" · normal timeouts: "+micStats.normal+" · automatic fixes: "+micStats.fixes+" · problems: "+micStats.problems+(micStats.last?" (latest: "+micStats.last+")":"")+". Lines marked !! are problems; >> are automatic fixes.";
+      }
+      function micRender(){
+        var sm=document.getElementById("mic-sum"); if(sm) sm.textContent=micSummary();
+        var el=document.getElementById("mic-log"); if(el && el.offsetParent){ el.textContent=window.__micLogText(); el.scrollTop=0; }
+      }
+      window.__micRender=micRender;
+      window.__micCopy=function(btn){
+        var txt=["Thai Practice mic log", micSummary(), "Browser: "+navigator.userAgent, "Mode: "+((typeof recEngine!=="undefined"&&recEngine.single)?"one phrase":"continuous")+" · online: "+navigator.onLine, "", window.__micLogText()].join("\n");
+        function ok(){ if(btn){ btn.textContent="Copied. Paste it in your chat with Claude"; setTimeout(function(){ btn.textContent="Copy log"; },4000); } }
+        function fallback(){ try{ var ta=document.createElement("textarea"); ta.value=txt; ta.style.position="fixed"; ta.style.opacity="0"; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); document.body.removeChild(ta); ok(); }catch(e){ if(btn) btn.textContent="Couldn't copy: take a screenshot instead"; } }
+        try{ if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(ok,fallback); else fallback(); }catch(e){ fallback(); }
+      };
       var recEngine={
         rec:null,
         single:false, /* true after the service went deaf twice: listen one phrase per run (continuous off), which recovers more reliably */
@@ -2102,9 +2142,9 @@ document.addEventListener('DOMContentLoaded',function(){var n=LP.name;
           try{ r=new SR(); }catch(e){ r=null; }
           if(!r) return null;
           var self=this;
-          mlog("new recognizer");
+          mlog("new listener");
           r.onresult=function(ev){ if(self.activeSink) self.activeSink.result(ev); };
-          r.onerror=function(ev){ mlog("error: "+((ev&&ev.error)||"?")); if(self.activeSink) self.activeSink.error(ev); };
+          r.onerror=function(ev){ micErr((ev&&ev.error)||"?"); if(self.activeSink) self.activeSink.error(ev); };
           r.onend=function(){ mlog("ended"); self.ended(); };
           return r;
         },
@@ -2140,7 +2180,7 @@ document.addEventListener('DOMContentLoaded',function(){var n=LP.name;
           this.activeSink=sink;
           var r=this.rec;
           try{ r.lang=lang||sink.pendingLang||"th-TH"; r.interimResults=true; r.maxAlternatives=3; r.continuous=!this.single; }catch(e){}
-          mlog("start ("+(this.single?"one phrase":"continuous")+")");
+          mlog("listening ("+(this.single?"one phrase":"continuous")+")");
           sink.pendingLang=null;
           this.state="running";
           try{
@@ -2166,7 +2206,7 @@ document.addEventListener('DOMContentLoaded',function(){var n=LP.name;
         stop:function(){
           if(this.rec && this.state==="running"){ try{ this.rec.stop(); }catch(e){} }
         },
-        noteDeaf:function(){ this.deafCount++; mlog("no sound from the speech service: fresh recognizer"); if(this.deafCount>=2 && !this.single){ this.single=true; mlog("switching to one-phrase mode"); } },
+        noteDeaf:function(){ this.deafCount++; mlog("no words back for 8 seconds: swapped in a fresh listener","fix"); if(this.deafCount>=2 && !this.single){ this.single=true; mlog("switched to one-phrase listening (steadier on this device)","fix"); } },
         reset:function(){
           /* Full voice-engine reset: throw the current recognizer
              instance away entirely so the next start() builds a
@@ -2361,7 +2401,7 @@ document.addEventListener('DOMContentLoaded',function(){var n=LP.name;
                 var sc=target?scoreFn(txt,target):50;
                 if(sc>segScore){ segScore=sc; segText=txt; segConf=res[i].confidence||0; }
               }
-              if(segText){ if(!heardSpeech) mlog("heard words"); heardSpeech=true; lastSpeechAt=Date.now(); resultsThisStart++; emptyStreak=0; if(deafTimer){ clearTimeout(deafTimer); deafTimer=null; } }
+              if(segText){ if(!heardSpeech) mlog("heard words","heard"); heardSpeech=true; lastSpeechAt=Date.now(); resultsThisStart++; emptyStreak=0; if(deafTimer){ clearTimeout(deafTimer); deafTimer=null; } }
               if(res.isFinal){
                 var combined=finalText?(finalText+" "+segText):segText;
                 var cScore=target?scoreFn(combined,target):segScore;
