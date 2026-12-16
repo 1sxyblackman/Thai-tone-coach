@@ -134,15 +134,29 @@ select,input[type=number],input[type=search]{font-size:16px;padding:10px 12px;bo
 .tone-pick button[aria-pressed=true]{border-color:currentColor}
 .tone-pick svg{width:100%;max-width:56px;height:auto}
 .cue{margin-top:10px;font-size:16px}
-.cal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
-.calc{background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:10px 6px;text-align:center;display:flex;flex-direction:column}
-.calc .btn{margin-top:auto}
-.calc.done{border-color:var(--ok)}
-.calc .cl{font-size:14px;font-weight:600;line-height:1.3}
-.calc b{display:block;font:600 22px Kanit,sans-serif;margin:4px 0}
-.calc .btn{width:100%;padding:8px 4px;font-size:15px}
-.prog{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin:6px 0}
-.prog i{display:block;height:100%;width:0;background:var(--ok)}
+.calhead{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.cal{display:grid;gap:10px;margin-top:12px}
+.crow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;background:var(--bg);border:2px solid var(--line);border-radius:14px;padding:12px;transition:border-color .2s,box-shadow .2s}
+.cnum{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font:600 18px/1 Kanit,sans-serif;background:var(--line);color:var(--ink)}
+.ctitle{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:700;font-size:16px}
+.cval{font:600 18px Kanit,sans-serif;white-space:nowrap}
+.cdir{font-size:15px;color:var(--muted);margin:4px 0 6px}
+.cstate{font-size:15px;font-weight:600;min-height:1.5em}
+.crow .btnrow{margin-top:8px}
+.crow .btn{padding:7px 14px;font-size:15px;min-height:40px}
+.crow.ready{border-color:var(--t-high)}
+.crow.ready .cnum{background:var(--t-high);color:#fff;font-size:22px}
+.crow.listening{border-color:var(--t-mid);box-shadow:0 0 0 4px color-mix(in srgb,var(--t-mid) 22%,transparent);animation:calpulse 1s ease-in-out infinite}
+.crow.listening .cnum{background:var(--t-mid);color:#fff}
+.crow.done{border-color:var(--ok)}
+.crow.done .cnum{background:var(--ok);color:#fff}
+.crow.fail{border-color:var(--bad)}
+.crow.fail .cstate{color:var(--bad)}
+@keyframes calpulse{50%{box-shadow:0 0 0 9px color-mix(in srgb,var(--t-mid) 8%,transparent)}}
+@media (prefers-reduced-motion:reduce){.crow.listening{animation:none}}
+.prog{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin:6px 0}
+.prog i{display:block;height:100%;width:0;background:var(--t-mid);transition:width .1s linear}
+.crow.done .prog i{background:var(--ok)}
 .linkbtn{background:none;border:0;color:var(--muted);text-decoration:underline;cursor:pointer;padding:8px 0;font-size:15px}
 /* Drills */
 .dmenu{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
@@ -330,13 +344,10 @@ table.rules td b{font-weight:700}
         </div>
         <div class="panel" id="calPanel">
           <h3>Your voice range</h3>
-          <p class="sub">Tap a button, then hold that sound steadily until the bar fills (3 seconds): your lowest comfortable hum, your normal "uh-huh" voice, and a high call like "Hey!". The lanes then fit your voice.</p>
-          <div class="cal">
-            <div class="calc" id="calc-low"><div class="cl">Lowest hum</div><b id="cal-low">–</b><div class="prog"><i></i></div><button class="btn" data-cal="low">Hold</button></div>
-            <div class="calc" id="calc-mid"><div class="cl">Normal voice</div><b id="cal-mid">–</b><div class="prog"><i></i></div><button class="btn" data-cal="mid">Hold</button></div>
-            <div class="calc" id="calc-high"><div class="cl">High "Hey!"</div><b id="cal-high">–</b><div class="prog"><i></i></div><button class="btn" data-cal="high">Hold</button></div>
-          </div>
-          <div class="sub" id="calMsg"></div>
+          <p class="sub">Three short sounds, about 3 seconds each, so the lanes fit your voice. Sit somewhere quiet and keep the same distance from the mic for all three.</p>
+          <p class="sub"><b>Starts:</b> a 3-2-1 countdown with ticks, then a high beep means go. <b>Ends:</b> a rising chime and a green check mark. Your phone also buzzes at each step.</p>
+          <div class="calhead"><button class="btn primary" id="calAll">Start voice setup</button><span class="sub" id="calMsg" aria-live="polite"></span></div>
+          <div class="cal" id="calRows"></div>
           <button class="linkbtn" id="calReset">Reset to default range</button>
         </div>
       </aside>
@@ -808,20 +819,63 @@ const trainer={view:null,tg:null,idx:0,res:[],from:null,mode:'syl',scores:[],pen
 };
 
 // ---------- calibration ----------
-let calBusy=null;
-function renderCal(){['low','mid','high'].forEach(k=>{$('#cal-'+k).textContent=Math.round(S.cal[k])+' Hz';$('#calc-'+k).classList.toggle('done',!!S.cal.set);});}
-async function calHold(level){if(calBusy)return;if(!engine.on&&!(await engine.start()))return;calBusy=level;updateListener();
-  const card=$('#calc-'+level),bar=card.querySelector('.prog i'),btn=card.querySelector('button'),old=btn.textContent;btn.textContent='Hold it…';btn.disabled=true;$('#calMsg').textContent='';
-  const samples=[],hook=hz=>{if(hz)samples.push(hz);};engine.hooks.add(hook);const t0=performance.now();
-  const iv=setInterval(()=>{const p=Math.min(1,(performance.now()-t0)/3000);bar.style.width=p*100+'%';if(samples.length)$('#cal-'+level).textContent=Math.round(samples[samples.length-1])+' Hz';
-    if(p<1)return;clearInterval(iv);engine.hooks.delete(hook);calBusy=null;updateListener();bar.style.width='0';btn.textContent=old;btn.disabled=false;
-    if(samples.length<20){$('#calMsg').textContent='No steady sound heard. Hum or say "aah" without stopping while the bar fills.';renderCal();return;}
-    samples.sort((a,b)=>a-b);applyCal(level,samples[samples.length>>1]);},100);}
-function applyCal(level,hz){const c=S.cal,g=1.12;c[level]=Math.round(hz);
+const CAL={
+  low:{n:1,title:'Lowest comfortable hum',how:'Close your lips and hum “mmm” at the lowest pitch that still feels easy, like a sleepy, relaxed “mmm”. Don’t growl or strain.',ex:.78,cut:550,lab:'a low, relaxed hum'},
+  mid:{n:2,title:'Normal speaking voice',how:'Say “uhhh” in your everyday talking voice, the pitch you use when you answer “uh-huh” to a friend. Keep it calm and steady.',ex:1,cut:1100,lab:'a calm, everyday “uhhh”'},
+  high:{n:3,title:'High call',how:'Call “heyyy” as if you’re getting a friend’s attention across a room, and hold the “eyyy”. High and bright, but not a scream or a falsetto.',ex:1.5,cut:1900,lab:'a high, held “heyyy”'}};
+const CK=['low','mid','high'];
+let calBusy=null,calRun=0,calGuided=false;
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+function buzz(p){try{navigator.vibrate&&navigator.vibrate(p);}catch(e){}}
+function blip(freq,dur,when=0,vol=.2,type='sine'){try{const c=ac(),t=c.currentTime+.02+when,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.012);g.gain.exponentialRampToValueAtTime(.0005,t+dur);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+dur+.03);}catch(e){}}
+const SFX={tick:()=>{blip(660,.09);engine.muteFor(200);},go:()=>{blip(1046,.2,0,.24);engine.muteFor(320);},
+  done:()=>{blip(784,.13);blip(988,.13,.11);blip(1319,.28,.22);engine.muteFor(650);},fail:()=>{blip(260,.22,0,.22,'triangle');blip(196,.32,.17,.22,'triangle');engine.muteFor(650);}};
+function demoVoice(k){try{const c=ac(),d=CAL[k],t=c.currentTime+.05,dur=1.8,hz=118*d.ex,o=c.createOscillator(),f=c.createBiquadFilter(),g=c.createGain(),l=c.createOscillator(),lg=c.createGain();
+  o.type='sawtooth';o.frequency.setValueAtTime(k==='high'?hz*1.06:hz,t);if(k==='high')o.frequency.linearRampToValueAtTime(hz,t+.25);
+  l.frequency.value=5;lg.gain.value=hz*.006;l.connect(lg);lg.connect(o.frequency);f.type='lowpass';f.frequency.value=d.cut;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.16,t+.08);g.gain.setValueAtTime(.16,t+dur-.15);g.gain.linearRampToValueAtTime(0,t+dur);
+  o.connect(f);f.connect(g);g.connect(c.destination);o.start(t);l.start(t);o.stop(t+dur+.05);l.stop(t+dur+.05);engine.muteFor((dur+.4)*1000);}catch(e){}}
+function renderCal(){const box=$('#calRows');if(!box.children.length)box.innerHTML=CK.map(k=>`<div class="crow" id="calc-${k}"><div class="cnum">${CAL[k].n}</div><div>
+  <div class="ctitle"><span>${CAL[k].title}</span><span class="cval" id="cal-${k}"></span></div><div class="cdir">${CAL[k].how}</div>
+  <div class="prog"><i></i></div><div class="cstate" id="cs-${k}"></div>
+  <div class="btnrow"><button class="btn" data-ex="${k}">Hear an example</button><button class="btn primary" data-cal="${k}">Record</button></div></div></div>`).join('');
+  CK.forEach(k=>{const done=!!(S.cal.d&&S.cal.d[k]),row=$('#calc-'+k);$('#cal-'+k).textContent=Math.round(S.cal[k])+' Hz';
+    if(calBusy===k)return;row.className='crow'+(done?' done':'');row.querySelector('.cnum').textContent=done?'✓':CAL[k].n;row.querySelector('.prog i').style.width=done?'100%':'0';
+    $('#cs-'+k).textContent=done?'Recorded ✓':S.cal.set?'Not recorded yet. Using an estimate.':'Not recorded yet. Using a typical value.';
+    row.querySelector('[data-cal]').textContent=done?'Redo':'Record';row.querySelector('[data-cal]').disabled=!!calBusy;});
+  $('#calAll').textContent=calGuided?'Stop setup':CK.every(k=>S.cal.d&&S.cal.d[k])?'Redo all three':'Start voice setup';}
+function calStop(){calRun++;calBusy=null;calGuided=false;updateListener();renderCal();$('#calMsg').textContent='Stopped. Nothing was changed for the step in progress.';}
+async function calRecord(level){if(!engine.on&&!(await engine.start()))return'nomic';
+  const run=++calRun,row=$('#calc-'+level),bar=row.querySelector('.prog i'),st=$('#cs-'+level),num=row.querySelector('.cnum');calBusy=level;updateListener();
+  $$('#calRows [data-cal]').forEach(b=>{b.disabled=b.dataset.cal!==level;});const btn=row.querySelector('[data-cal]');btn.textContent='Stop';btn.disabled=false;
+  row.className='crow ready';bar.style.width='0';row.scrollIntoView({block:'nearest',behavior:'smooth'});
+  for(const n of [3,2,1]){if(run!==calRun)return'stopped';num.textContent=n;st.textContent=`Get ready: ${CAL[level].lab}. Starting in ${n}…`;SFX.tick();buzz(25);await wait(750);}
+  if(run!==calRun)return'stopped';
+  SFX.go();buzz(120);row.className='crow listening';num.textContent='●';st.textContent='Go! Hold it steady…';await wait(330);
+  const samples=[],NEED=2000,MAX=8000,t0=performance.now();let voiced=0,last=performance.now();
+  const hook=(hz,now)=>{const dt=Math.min(50,now-last);last=now;if(hz){samples.push(hz);voiced+=dt;}};engine.hooks.add(hook);
+  await new Promise(res=>{const iv=setInterval(()=>{if(run!==calRun){clearInterval(iv);res();return;}const p=Math.min(1,voiced/NEED);bar.style.width=p*100+'%';
+    const h=samples.length?Math.round(samples[samples.length-1]):0;st.textContent=p>=1?'Got it':h?`Hearing ${h} Hz · keep going, ${((NEED-voiced)/1000).toFixed(1)} s left`:'Listening… start your sound now';
+    if(p>=1||performance.now()-t0>MAX){clearInterval(iv);res();}},80);});
+  engine.hooks.delete(hook);if(run!==calRun)return'stopped';
+  calBusy=null;updateListener();
+  if(voiced<NEED*.6||samples.length<20){renderCal();row.className='crow fail';num.textContent='!';bar.style.width='0';SFX.fail();buzz([80,60,80]);
+    st.textContent='Didn’t catch a steady sound. Move a little closer, then hold the sound without stopping while the bar fills.';row.querySelector('[data-cal]').textContent='Try again';return'fail';}
+  samples.sort((a,b)=>a-b);const med=samples[samples.length>>1],q1=samples[samples.length>>2],q3=samples[(samples.length*3)>>2],wobble=12*Math.log2(q3/q1)>3;
+  const note=applyCal(level,med);renderCal();SFX.done();buzz([40,50,140]);
+  st.textContent=`Done ✓ ${Math.round(med)} Hz`+(wobble?'. It wobbled a bit, so the middle pitch was used.':'');$('#calMsg').textContent=(note||`Saved. Your range: ${S.cal.low}–${S.cal.high} Hz.`)+(calGuided?'':rangeNote());return'ok';}
+async function calAll(){if(calGuided||calBusy){calStop();return;}calGuided=true;renderCal();$('#calMsg').textContent='Step 1 of 3. Read the tip, then follow the countdown.';
+  for(let i=0;i<3;i++){const k=CK[i],r=await calRecord(k);if(r!=='ok'){if(r==='fail')$('#calMsg').textContent=`Setup paused at step ${i+1}. Tap “Try again” on that step, then “Start voice setup” to finish.`;calGuided=false;renderCal();return;}
+    if(i<2){$('#calMsg').textContent=`Step ${i+1} done. Next: ${CAL[CK[i+1]].title.toLowerCase()}. Read its tip below.`;await wait(2200);if(!calGuided)return;}}
+  calGuided=false;renderCal();$('#calMsg').textContent=`All set. Your range is ${S.cal.low}–${S.cal.high} Hz, and the lanes now fit your voice.`+rangeNote();}
+function rangeNote(){const r=S.cal.raw||{},n=[];if(r.high&&r.mid&&r.high<r.mid*1.25)n.push('your high call was close to your normal voice, so redo step 3 with a bigger, brighter “heyyy”');
+  if(r.low&&r.mid&&r.low>r.mid*.93)n.push('your hum was close to your normal voice, so redo step 1 a little lower');return n.length?' One thing to check: '+n.join(', and ')+'.':'';}
+function applyCal(level,hz){const c=S.cal,g=1.12,before={...c};c[level]=Math.round(hz);
   if(level==='low'){if(c.mid<c.low*g)c.mid=Math.round(c.low*g);if(c.high<c.mid*g*1.1)c.high=Math.round(c.mid*g*1.1);}
   if(level==='mid'){if(c.low>c.mid/g)c.low=Math.round(c.mid/g);if(c.high<c.mid*g*1.1)c.high=Math.round(c.mid*g*1.1);}
   if(level==='high'){if(c.mid>c.high/(g*1.1))c.mid=Math.round(c.high/(g*1.1));if(c.low>c.mid/g)c.low=Math.round(c.mid/g);}
-  c.set=true;save(true);renderCal();trainer.view.draw();$('#calMsg').textContent=`Saved. Your range: ${c.low}–${c.high} Hz.`;}
+  c.set=true;c.d={...(c.d||{}),[level]:1};c.raw={...(c.raw||{}),[level]:Math.round(hz)};const moved=CK.filter(k=>k!==level&&c[k]!==before[k]&&before.d&&before.d[k]);save(true);trainer.view.draw();
+  return moved.length?`To keep the three sounds apart, ${moved.map(k=>CAL[k].title.toLowerCase()+' was moved to '+c[k]+' Hz').join(' and ')}. Redo ${moved.length>1?'those steps':'that step'} if that seems off.`:'';}
 
 // ---------- mic UI ----------
 function micUI(){const on=engine.on;$('#micBtn').textContent=on?'Mic on':'Turn on mic';$('#micBtn').classList.toggle('on',on);$('#tMic').textContent=on?'Turn off mic':'Turn on mic';
@@ -1008,8 +1062,9 @@ $('#tonePick').innerHTML=TK.map(k=>`<button data-k="${k}" class="t-${k}" aria-pr
 $('#tonePick').onclick=e=>{const b=e.target.closest('button');if(!b)return;trainer.setTarget(getTarget('t:'+b.dataset.k),null);sayTarget(trainer.tg);};
 $$('#modeSeg button').forEach(b=>b.onclick=()=>{trainer.mode=b.dataset.mode;trainer.view.mode=trainer.mode;trainer.view.free=[];$$('#modeSeg button').forEach(x=>x.setAttribute('aria-pressed',x===b));trainer.view.draw();updateListener();});
 $$('#laneSeg button').forEach(b=>b.onclick=()=>{S.set.lane=b.dataset.lane;$$('#laneSeg button').forEach(x=>x.setAttribute('aria-pressed',x===b));save();trainer.view.draw();D.sv&&D.sv.draw();});
-$$('[data-cal]').forEach(b=>b.onclick=()=>calHold(b.dataset.cal));
-$('#calReset').onclick=()=>{S.cal={...DEF().cal};S.fromV9=false;save(true);renderCal();trainer.view.draw();$('#calMsg').textContent='Back to the default range.';};
+$('#calRows').onclick=e=>{const ex=e.target.closest('[data-ex]');if(ex){if(!calBusy)demoVoice(ex.dataset.ex);return;}const b=e.target.closest('[data-cal]');if(!b)return;if(calBusy){calStop();return;}calRecord(b.dataset.cal);};
+$('#calAll').onclick=calAll;
+$('#calReset').onclick=()=>{if(calBusy)calStop();S.cal={...DEF().cal};S.fromV9=false;save(true);renderCal();trainer.view.draw();$('#calMsg').textContent='Back to the default range.';};
 $$('#dmenu button').forEach(b=>b.onclick=()=>openDrill(b.dataset.drill));
 $$('#learnNav button').forEach(b=>b.onclick=()=>renderLearn(b.dataset.learn));
 $$('#phCats button').forEach(b=>b.onclick=()=>{phCat=b.dataset.cat;renderPhrases();});

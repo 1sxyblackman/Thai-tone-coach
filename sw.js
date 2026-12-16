@@ -1,5 +1,5 @@
 // Thai Tone Coach offline cache. Bump VERSION whenever the app files change.
-const VERSION = 'ttc-v10-4';
+const VERSION = 'ttc-v10-5';
 const FONTS = 'ttc-fonts';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png'];
 
