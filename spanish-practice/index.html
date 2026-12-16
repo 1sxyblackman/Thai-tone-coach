@@ -1668,7 +1668,12 @@ document.addEventListener('DOMContentLoaded',function(){var n=LP.name;
       };
       var recEngine={
         rec:null,
-        single:false, /* true after the service went deaf twice: listen one phrase per run (continuous off), which recovers more reliably */
+        /* Android's speech service doesn't really do continuous listening: it ends each run after a few seconds of
+           silence or after one phrase, and a listener reused for the next phrase can come back deaf (the "stops hearing
+           on the 2nd phrase" problem). So on Android: one phrase per run from the start, and a fresh listener for every
+           new phrase. Elsewhere one shared listener is kept, and it switches to one-phrase runs after going deaf twice. */
+        android:/Android/i.test(navigator.userAgent||""),
+        single:/Android/i.test(navigator.userAgent||""),
         deafCount:0,
         state:"idle", /* "idle" | "running" (started, onend not yet seen) */
         activeSink:null,
@@ -1701,8 +1706,17 @@ document.addEventListener('DOMContentLoaded',function(){var n=LP.name;
             setTimeout(function(){ p.kick(); },40);
           }
         },
+        discard:function(){
+          /* Drop the current listener: detach its handlers first so a late event from it can't reach the next one. */
+          var old=this.rec; this.rec=null;
+          if(old){ try{ old.onresult=null; old.onerror=null; old.onend=null; }catch(e){} try{ old.abort(); }catch(e){} }
+        },
         start:function(sink, lang){
           if(this.activeSink===sink) return;
+          if((this.android||this.freshEach) && this.state==="idle" && !sink.freshDone){
+            sink.freshDone=true;
+            if(this.rec && this.rec.__used){ mlog("new phrase: fresh listener"); this.discard(); }
+          }
           if(!this.ensure()){ sink.startFail(); return; }
           if(this.state!=="idle"){
             /* Previous run hasn't fully ended yet — starting now would
@@ -1723,6 +1737,7 @@ document.addEventListener('DOMContentLoaded',function(){var n=LP.name;
           this.state="running";
           try{
             r.start();
+            r.__used=true;
             sink.started();
           }catch(e){
             if(e && (e.name==="InvalidStateError" || /already started/i.test(e.message||""))){
@@ -1744,7 +1759,7 @@ document.addEventListener('DOMContentLoaded',function(){var n=LP.name;
         stop:function(){
           if(this.rec && this.state==="running"){ try{ this.rec.stop(); }catch(e){} }
         },
-        noteDeaf:function(){ this.deafCount++; mlog("no words back for 8 seconds: swapped in a fresh listener","fix"); if(this.deafCount>=2 && !this.single){ this.single=true; mlog("switched to one-phrase listening (steadier on this device)","fix"); } },
+        noteDeaf:function(){ this.deafCount++; mlog("no words back for 8 seconds: swapped in a fresh listener","fix"); if(this.deafCount>=2 && !this.freshEach){ this.single=true; this.freshEach=true; mlog("switched to one-phrase listening with a fresh listener per phrase (steadier on this device)","fix"); } },
         reset:function(){
           /* Full voice-engine reset: throw the current recognizer
              instance away entirely so the next start() builds a
@@ -1757,15 +1772,10 @@ document.addEventListener('DOMContentLoaded',function(){var n=LP.name;
              clock restarts too, so the fresh instance gets the same
              unhurried first start as any other listen. */
           this.clearWedge();
-          var old=this.rec;
-          this.rec=null;
+          this.discard();
           this.state="idle";
           this.activeSink=null;
           this.pendingSink=null;
-          if(old){
-            try{ old.onresult=null; old.onerror=null; old.onend=null; }catch(e){}
-            try{ old.abort(); }catch(e){}
-          }
           lastRecEndAt=Date.now();
         },
         armWedge:function(){
@@ -1857,7 +1867,8 @@ document.addEventListener('DOMContentLoaded',function(){var n=LP.name;
         var restartCount=0, emptyStreak=0, networkRetries=0, wantNetworkRetry=false;
         var recEnded=true, startBeganAt=0, resultsThisStart=0;
         var MAX_RESTARTS=10, REC_COOLDOWN_MS=600;
-        /* Deaf detector: if a run has been open for 8 s without a single word coming back, the speech
+        /* Deaf detector (clock starts at the first run of this listen and is not restarted by the short runs Android
+           makes, which is why it never fired there before): if 8 s pass without a single word coming back, the speech
            service has most likely gone deaf (the "stops hearing me after a few tries" problem). Replace the
            recognizer and reopen at once, up to 3 times per listen, instead of waiting out the 30 s window. */
         var deafTimer=null, deafResets=0, DEAF_MS=8000;
@@ -2002,7 +2013,7 @@ document.addEventListener('DOMContentLoaded',function(){var n=LP.name;
            wait for the previous run's onend to land. */
         var sink={
           kick:function(){ startRec(); },
-          started:function(){ recEnded=false; startBeganAt=Date.now(); resultsThisStart=0; startFails=0; if(!heardSpeech) armDeaf(); },
+          started:function(){ recEnded=false; startBeganAt=Date.now(); resultsThisStart=0; startFails=0; if(!heardSpeech && !deafTimer) armDeaf(); },
           result:function(ev){ handleResult(ev); },
           error:function(ev){ handleError(ev); },
           end:function(){ recEnded=true; lastRecEndAt=Date.now(); handleEnd(); },
