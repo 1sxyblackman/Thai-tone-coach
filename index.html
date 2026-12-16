@@ -346,8 +346,9 @@ table.rules td b{font-weight:700}
         <div class="panel">
           <h3>Trace</h3>
           <div class="seg" id="modeSeg"><button data-mode="syl" aria-pressed="true">One syllable</button><button data-mode="free" aria-pressed="false">Free view</button></div>
-          <p class="sub" style="margin-top:10px">Lane width</p>
-          <div class="seg" id="laneSeg"><button data-lane="easy" aria-pressed="false">Easy</button><button data-lane="normal" aria-pressed="true">Normal</button><button data-lane="strict" aria-pressed="false">Strict</button></div>
+          <p class="sub" style="margin-top:12px"><b>Your goal</b></p>
+          <div class="seg" id="laneSeg"><button data-lane="easy" aria-pressed="true">Be understood</button><button data-lane="normal" aria-pressed="false">Sound natural</button><button data-lane="strict" aria-pressed="false">Near-native</button></div>
+          <p class="sub" id="goalNote" style="margin-top:8px"></p>
         </div>
         <div class="panel" id="calPanel">
           <h3>Your voice range</h3>
@@ -645,12 +646,13 @@ const CARDS=[...NUMS.map(n=>({id:n.id,deck:'numbers',front:n.th,steps:n.steps,en
 
 // ---------- state ----------
 const KEY='thaiToneCoach.v10';
-const DEF=()=>({v:10,cal:{low:90,mid:118,high:175,set:false},xp:0,days:{},sk:{},srs:{},nd:'',nn:0,lc:{},set:{slow:false,lane:'normal',goal:10,voice:''}});
+const DEF=()=>({v:10,cal:{low:90,mid:118,high:175,set:false},xp:0,days:{},sk:{},srs:{},nd:'',nn:0,lc:{},set:{slow:false,lane:'easy',goal:10,voice:''}});
 let storeOK=true;
 function load(){const d=DEF();try{const raw=localStorage.getItem(KEY);if(raw){const o=JSON.parse(raw);return{...d,...o,cal:{...d.cal,...(o.cal||{})},set:{...d.set,...(o.set||{})}};}
   const old=JSON.parse(localStorage.getItem('thai_tonal_coach_cal_v9')||'null');
   if(old&&old.calibrated&&old.low>0&&old.mid>old.low&&old.high>old.mid){d.cal={low:old.low,mid:old.mid,high:old.high,set:true};d.fromV9=true;}}catch(e){storeOK=false;}return d;}
 let S=load();
+if(!S.set.goalV){S.set.lane='easy';S.set.goalV=1;}
 let saveT=0;function save(now){clearTimeout(saveT);const f=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));storeOK=true;}catch(e){storeOK=false;}};now?f():saveT=setTimeout(f,400);}
 function dayRec(){const d=today();return S.days[d]||(S.days[d]={s:0,n:0,x:0});}
 function rec(key,val){const a=S.sk[key]||(S.sk[key]=[]);a.push(Math.round(val));if(a.length>12)a.shift();dayRec().n++;markActive();save();}
@@ -754,6 +756,8 @@ function scoreSeg(seg,tone){const fit=seg.pts.map(p=>({x:p.ms/seg.dur,st:p.st}))
   if(rival.e<me.e){const d=me.e-rival.e;if(SCORE.mode==='cap'){closest=rival.k;score=Math.min(score,rival.e<me.e*.8?45:60);}
     else if(SCORE.mode==='cap2'){if(d>.1*tol){closest=rival.k;score=Math.min(score,rival.e<me.e*.8?45:60);}}
     else{score=Math.round(Math.max(0,100*q-60*clamp(d/(.45*tol),0,1)));if(d>.12*tol)closest=rival.k;}}
+  // "Be understood": if your tone is clearly the one a listener would pick, it passes; the clearer the win, the higher the score
+  if(S.set.lane==='easy'&&closest===tone&&q>=.3){const margin=rival.e-me.e;score=Math.max(score,Math.round(75+25*clamp(margin/(.3*tol),0,1)));}
   const t=xs.map(x=>laneAt(tone,x,me.a,me.b)),tn=xs.map(x=>laneAt(tone,x,0,NAT));
   return{score,closest,lvl:avg(u),a:me.a,b:me.b,e:me.e,offset:avg(u)-avg(t),du:avg(u.slice(-4))-avg(u.slice(0,4)),dtN:avg(tn.slice(-4))-avg(tn.slice(0,4)),tol,fit};}
 function feedback(r,tone){const m=[],nm=k=>TONES[k].name.toLowerCase();
@@ -1007,9 +1011,18 @@ function drCard(){D.flipped=false;const q=D.queue,c=q[0],decks=[['all','All'],['
 function wireDeck(){$$('#deckSeg button').forEach(b=>b.onclick=()=>{D.deck=b.dataset.d;drCards();});}
 
 // ---------- learn ----------
+const ENG_TIPS=`<div class="panel" style="margin:14px 0 4px"><h3>Tips for American English speakers</h3>
+<p class="sub">Your accent mostly shows in consonants and vowels, which the scores ignore. These English pitch habits are what actually move your tone scores, and all of them can be trained.</p>
+<div class="mnem" style="margin-top:8px">
+<div><b>Questions don’t rise.</b> English lifts the voice at the end of a question. Thai doesn’t: the question word ไหม (mǎi) carries its own rising tone, and everything before it keeps its normal tones.</div>
+<div><b>No stress peaks.</b> English pushes the stressed syllable up in pitch (“baNAna”). In Thai every syllable keeps its own tone, so a Mid or Low syllable shouldn’t jump just because it feels important.</div>
+<div><b>Keep long vowels pure.</b> A Southern drawl glides vowels, so “maa” becomes “maa-uh”. The glide adds a small fall that can turn Mid into Low or Falling. Hold one steady vowel instead.</div>
+<div><b>Watch the last word.</b> English statements drop at the end. In Thai, a High or Rising last syllable has to stay up, especially ครับ (khráp), which is high.</div>
+<div><b>Lists don’t climb.</b> Reading a list or counting, English rises on each item. When you count in Thai, each number keeps its own tone: sìi (4) stays low and hâa (5) falls.</div>
+</div></div>`;
 let learnSub='tones',letFilter='all',letQ='',numFilter='all';
 function renderLearn(sub){learnSub=sub;$$('#learnNav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.learn===sub));const L=$('#lbox');
-  if(sub==='tones')L.innerHTML=`<h2>The 5 tones</h2><p class="sub">Each tone is a pitch shape. The coloured line shows the shape; the dashed baseline is your normal speaking pitch.</p><div class="cards">${TK.map(k=>{const t=TONES[k];return`<article class="card"><div><div class="top2"><h3 class="t-${k}">${t.name} tone</h3><span class="note">${t.th} · ${t.thr}</span></div>${toneSVG(k,'big-icon')}<p>${t.how}</p><p><b>Sounds like:</b> ${t.like}</p><p><b>Body cue:</b> ${t.body}</p><p><b>Example:</b> <span class="th-m">${t.ex[0]}</span> ${t.ex[1]}, “${t.ex[2]}”</p></div><div class="btnrow"><button class="btn" data-say="${t.ex[0]}" data-tones="${k}">Hear example</button><button class="btn" data-hum="${k}">Hear shape</button><button class="btn primary" data-prac="t:${k}">Practice</button></div></article>`;}).join('')}</div>`;
+  if(sub==='tones')L.innerHTML=`<h2>The 5 tones</h2><p class="sub">Each tone is a pitch shape. The coloured line shows the shape; the dashed baseline is your normal speaking pitch.</p>${ENG_TIPS}<div class="cards">${TK.map(k=>{const t=TONES[k];return`<article class="card"><div><div class="top2"><h3 class="t-${k}">${t.name} tone</h3><span class="note">${t.th} · ${t.thr}</span></div>${toneSVG(k,'big-icon')}<p>${t.how}</p><p><b>Sounds like:</b> ${t.like}</p><p><b>Body cue:</b> ${t.body}</p><p><b>Example:</b> <span class="th-m">${t.ex[0]}</span> ${t.ex[1]}, “${t.ex[2]}”</p></div><div class="btnrow"><button class="btn" data-say="${t.ex[0]}" data-tones="${k}">Hear example</button><button class="btn" data-hum="${k}">Hear shape</button><button class="btn primary" data-prac="t:${k}">Practice</button></div></article>`;}).join('')}</div>`;
   if(sub==='rules')L.innerHTML=rulesHTML();
   if(sub==='numbers')renderNumbers();
   if(sub==='letters'){L.innerHTML=`<h2>The 44 consonants</h2><div class="mnem"><div class="panel"><b class="t-mid">Mid class, 9 letters.</b> ${MNEM.mid.split(': ').slice(1).join(': ')}</div><div class="panel"><b class="t-rising">High class, 11 letters.</b> ${MNEM.high.split(': ').slice(1).join(': ')}</div><div class="panel"><b class="t-low">Low class, 24 letters.</b> Everything else. Twins with the same sound but a different class: ข/ค, ฉ/ช, ถ/ท, ผ/พ, ฝ/ฟ, ส/ซ, ห/ฮ.</div></div>
@@ -1094,7 +1107,9 @@ $('#backBtn').onclick=()=>{const f=trainer.from;if(!f)return;go(f.tab);window.sc
 $('#tonePick').innerHTML=TK.map(k=>`<button data-k="${k}" class="t-${k}" aria-pressed="false">${toneSVG(k)}${TONES[k].name}</button>`).join('');
 $('#tonePick').onclick=e=>{const b=e.target.closest('button');if(!b)return;trainer.setTarget(getTarget('t:'+b.dataset.k),null);sayTarget(trainer.tg);};
 $$('#modeSeg button').forEach(b=>b.onclick=()=>{trainer.mode=b.dataset.mode;trainer.view.mode=trainer.mode;trainer.view.free=[];$$('#modeSeg button').forEach(x=>x.setAttribute('aria-pressed',x===b));trainer.view.draw();updateListener();});
-$$('#laneSeg button').forEach(b=>b.onclick=()=>{S.set.lane=b.dataset.lane;$$('#laneSeg button').forEach(x=>x.setAttribute('aria-pressed',x===b));save();trainer.view.draw();D.sv&&D.sv.draw();});
+const GOALS={easy:'Passes when a Thai listener would hear the right tone. A realistic target for adult learners; the exact shape doesn’t have to be perfect.',normal:'Also checks that the shape and size of the pitch movement are close to a native speaker’s.',strict:'Tight lanes for fine-tuning. Expect lower scores; this is close to native accuracy.'};
+function renderGoal(){$$('#laneSeg button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.lane===S.set.lane));$('#goalNote').textContent=GOALS[S.set.lane]||'';}
+$$('#laneSeg button').forEach(b=>b.onclick=()=>{S.set.lane=b.dataset.lane;renderGoal();save();trainer.view.draw();D.sv&&D.sv.draw();});
 $('#calRows').onclick=e=>{const ex=e.target.closest('[data-ex]');if(ex){if(!calBusy)demoVoice(ex.dataset.ex);return;}const b=e.target.closest('[data-cal]');if(!b)return;if(calBusy){calStop();return;}calRecord(b.dataset.cal);};
 $('#calAll').onclick=calAll;
 $('#tCal').onclick=()=>$('#calPanel').scrollIntoView({behavior:'smooth',block:'start'});
@@ -1125,7 +1140,7 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',()=>{trai
 
 // ---------- init ----------
 $('#legend').innerHTML=TK.map(k=>`<div>${toneSVG(k)}<span><b class="t-${k}">${TONES[k].name}</b> <span class="note">${TONES[k].like}</span></span></div>`).join('');
-$('#slowBtn').setAttribute('aria-pressed',S.set.slow);$$('#laneSeg button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.lane===S.set.lane));
+$('#slowBtn').setAttribute('aria-pressed',S.set.slow);renderGoal();
 trainer.init();renderCal();renderLearn('tones');renderPhrases();renderPrice();renderToday();micUI();
 if(window.speechSynthesis){loadVoices();speechSynthesis.addEventListener?speechSynthesis.addEventListener('voiceschanged',loadVoices):(speechSynthesis.onvoiceschanged=loadVoices);}
 document.fonts&&document.fonts.ready.then(()=>{trainer.view.draw();});
