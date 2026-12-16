@@ -122,6 +122,9 @@ select,input[type=number],input[type=search]{font-size:16px;padding:10px 12px;bo
 .score-row{display:flex;gap:16px;align-items:center;margin-top:10px}
 .score-big{font:600 clamp(46px,6vw,62px)/1 Kanit,sans-serif;min-width:2.4em;text-align:center}
 .fb{font-size:17px;font-weight:600}
+.score-big.pop{animation:pop .45s ease-out}
+@keyframes pop{0%{transform:scale(1.25);opacity:.4}60%{transform:scale(.97);opacity:1}100%{transform:scale(1)}}
+.tryn{font-size:14px;color:var(--muted);font-weight:600}
 .dots{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .dots span{font-size:13px;font-weight:700;border-radius:999px;padding:1px 8px;border:1.5px solid currentColor}
 .stepper{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
@@ -216,7 +219,7 @@ table.rules td b{font-weight:700}
 @media (max-width:900px){.today-grid,.speak-grid,.phr-top{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:700px){.row2,.say-grid{grid-template-columns:minmax(0,1fr)}.top h1{font-size:22px}}
 @media (max-width:520px){.five{gap:5px}.tcol{padding:8px 3px 10px}.tcol .nm{font-size:16px}.tcol .thn{display:none}.meter .lab{flex-direction:column;gap:0}.tab-btn{padding:10px 11px;font-size:16px}.wrap{padding-top:18px}.panel{padding:14px}.sumgrid{grid-template-columns:repeat(3,minmax(0,1fr))}.dmenu{gap:6px}.dmenu button{font-size:15px;padding:7px 12px;min-height:40px}.top-in{padding-top:10px}.choices.three .choice{font-size:15px}}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}.score-big.pop{animation:none}}
 </style>
 </head>
 <body>
@@ -749,6 +752,7 @@ function feedback(r,tone){const m=[],nm=k=>TONES[k].name.toLowerCase();
   if(r.offset>.3*r.tol)m.push('Overall a bit high. Relax down.');else if(r.offset<-.3*r.tol)m.push('Overall a bit low. Lift up a little.');
   if(!m.length)m.push(r.score>=60?'Close. Small adjustments only.':'Follow the shape of the coloured lane.');return m.join(' ');}
 const subLine=r=>`Closest tone: ${TONES[r.closest].name} · Pitch movement: ${r.b<.6?'small':r.b>1.05?'big':'about right'}`;
+function showScore(el,score){el.textContent=score+'%';el.style.color=scoreColor(score);el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop');buzz(score>=75?[30,40,30]:20);}
 const scoreColor=s=>s>=75?'var(--ok)':s>=50?'var(--warn)':'var(--bad)';
 
 // ---------- canvas view ----------
@@ -796,7 +800,7 @@ const trainer={view:null,tg:null,idx:0,res:[],from:null,mode:'syl',scores:[],pen
     engine.hooks.add((hz,now)=>{if(curTab!=='speak')return;if(this.mode==='free'){this.view.free.push({t:now,st:hz?12*Math.log2(hz/S.cal.mid):null});while(this.view.free.length&&now-this.view.free[0].t>4200)this.view.free.shift();this.view.draw();}
       if(!this.hzT||now-this.hzT>120){this.hzT=now;$('#liveHz').textContent=hz?`Hearing ${Math.round(hz)} Hz`:'Listening…';}});},
   cur(){return this.tg.steps[Math.min(this.idx,this.tg.steps.length-1)];},
-  setTarget(tg,from){clearTimeout(this.pend);this.pend=0;this.tg=tg;this.idx=0;this.res=[];if(from!==undefined)this.from=from;this.view.tone=this.cur().t;this.view.fit=this.view.ghost=this.view.live=this.view.ab=null;
+  setTarget(tg,from){clearTimeout(this.pend);this.pend=0;this.tries=0;this.tg=tg;this.idx=0;this.res=[];if(from!==undefined)this.from=from;this.view.tone=this.cur().t;this.view.fit=this.view.ghost=this.view.live=this.view.ab=null;
     $('#trainScore').textContent='–';$('#trainScore').style.color='';$('#trainSub').textContent='';$('#tAgain').hidden=true;
     $('#trainFb').textContent=tg.steps.length>1?'Say one syllable at a time. Each one is scored, then the next lights up.':'Say it once, at your normal speed. The trace freezes when you stop.';
     $('#backBar').hidden=!this.from;if(this.from)$('#backBtn').textContent='Back to '+LBL[this.from.tab];this.render();this.view.draw();},
@@ -809,14 +813,14 @@ const trainer={view:null,tg:null,idx:0,res:[],from:null,mode:'syl',scores:[],pen
   advance(){clearTimeout(this.pend);this.pend=0;this.idx++;this.view.tone=this.cur().t;this.view.fit=this.view.ghost=this.view.ab=null;this.view.draw();this.render();},
   onLive(seg){if(this.pend)this.advance();$('#trainMsg').hidden=true;this.view.live=seg;this.view.draw();},
   onDiscard(){this.view.live=null;this.view.draw();},
-  onSyllable(seg){const multi=this.tg.steps.length>1;if(multi&&this.idx>=this.tg.steps.length)return;const tone=this.cur().t,r=scoreSeg(seg,tone);this.view.live=null;
+  onSyllable(seg){const multi=this.tg.steps.length>1;if(multi&&this.idx>=this.tg.steps.length){this.idx=0;this.res=[];$('#tAgain').hidden=true;this.view.tone=this.cur().t;this.view.ab=null;}const tone=this.cur().t,r=scoreSeg(seg,tone);this.view.live=null;
     if(!r){$('#trainFb').textContent='Too short to judge. Hold the vowel a little longer.';this.view.draw();return;}
     this.view.ghost=this.view.fit;this.view.fit=r.fit;this.view.ab={a:r.a,b:r.b};this.view.draw();rec('say:'+tone,r.score);if(r.score>=70)addXP(10);else if(r.score>=50)addXP(5);
     this.scores.push(r.score);if(this.scores.length>8)this.scores.shift();
-    $('#trainScore').textContent=r.score+'%';$('#trainScore').style.color=scoreColor(r.score);$('#trainFb').textContent=feedback(r,tone);
-    $('#trainSub').textContent=subLine(r);$('#trainDots').innerHTML='<span class="sub" style="border:0;padding:0">Recent:</span>'+this.scores.map(s=>`<span style="color:${scoreColor(s)}">${s}</span>`).join('');
+    this.tries=(this.tries||0)+1;showScore($('#trainScore'),r.score);$('#trainFb').textContent=feedback(r,tone);
+    $('#trainSub').innerHTML=`<span class="tryn">Try ${this.tries}</span> · `+esc(subLine(r));$('#trainDots').innerHTML='<span class="sub" style="border:0;padding:0">Recent:</span>'+this.scores.map(s=>`<span style="color:${scoreColor(s)}">${s}</span>`).join('');
     if(multi){this.res[this.idx]=r.score;if(this.idx<this.tg.steps.length-1){this.render();this.pend=setTimeout(()=>this.advance(),1100);}
-      else{const a=Math.round(avg(this.res.filter(x=>x!=null)));$('#trainFb').textContent+=` Phrase done: average ${a}%. Tap any syllable to redo it.`;$('#tAgain').hidden=false;this.render();this.idx=this.tg.steps.length;}}}
+      else{const a=Math.round(avg(this.res.filter(x=>x!=null)));$('#trainFb').textContent+=` Phrase done: average ${a}%. Say it again to start over, or tap a syllable to redo just that one.`;$('#tAgain').hidden=false;this.render();this.idx=this.tg.steps.length;}}}
 };
 
 // ---------- calibration ----------
@@ -933,11 +937,11 @@ function drWord(){D.done=false;
 const sayL={onLive(seg){if(!D.sv)return;$('#sayMsg')&&($('#sayMsg').hidden=true);D.sv.live=seg;D.sv.draw();},onDiscard(){if(D.sv){D.sv.live=null;D.sv.draw();}},
   onSyllable(seg){if(!D.sv||!D.cur)return;const k=D.cur.t,r=scoreSeg(seg,k);D.sv.live=null;if(!r){$('#sayFb').textContent='Too short to judge. Hold the vowel a little longer.';D.sv.draw();return;}
     D.sv.ghost=D.sv.fit;D.sv.fit=r.fit;D.sv.ab={a:r.a,b:r.b};D.sv.draw();rec('say:'+k,r.score);if(r.score>=70)addXP(10);else if(r.score>=50)addXP(5);
-    $('#sayScore').textContent=r.score+'%';$('#sayScore').style.color=scoreColor(r.score);$('#sayFb').textContent=feedback(r,k);$('#saySub').textContent=subLine(r)+' · '+skillLine('say',k);}};
-function drSay(){D.done=false;const k=pickTone('say',D.focus),it=rnd(POOL.filter(w=>w.t===k));D.cur=it;
+    D.tries=(D.tries||[]).concat(r.score).slice(-8);showScore($('#sayScore'),r.score);$('#sayFb').textContent=feedback(r,k);$('#saySub').innerHTML=`<span class="tryn">Try ${D.tries.length}</span> · `+esc(subLine(r));$('#sayDots').innerHTML='<span class="sub" style="border:0;padding:0">This word:</span>'+D.tries.map(x=>`<span style="color:${scoreColor(x)}">${x}</span>`).join('');const mt=$('#dbox .meta');if(mt)mt.textContent=skillLine('say',k);}};
+function drSay(){D.done=false;D.tries=[];const k=pickTone('say',D.focus),it=rnd(POOL.filter(w=>w.t===k));D.cur=it;
   dbox(`<div class="dh"><h2>Say it</h2><span class="meta">${skillLine('say',k)}</span></div><div class="say-grid"><div><div class="th-xl">${esc(it.th)}</div><div class="rom">${romHTML(it.steps)}</div><p>“${esc(it.en)}” ${tag(k)}</p><p class="note">${TONES[k].body}</p>
   <div class="btnrow"><button class="btn" data-say="${esc(it.th)}" data-tones="${k}">Hear it</button><button class="btn" data-hum="${k}">Hear the shape</button></div></div>
-  <div><div class="fig small"><canvas id="sayCanvas"></canvas><div class="fig-msg" id="sayMsg">${engine.on?'Listening. Say the word.':'Turn on the mic to start.'}</div></div><div class="score-row"><div class="score-big" id="sayScore">–</div><div><div class="fb" id="sayFb">Say it as many times as you like. Each try is scored.</div><div class="sub" id="saySub"></div></div></div></div></div>
+  <div><div class="fig small"><canvas id="sayCanvas"></canvas><div class="fig-msg" id="sayMsg">${engine.on?'Listening. Say the word.':'Turn on the mic to start.'}</div></div><div class="score-row"><div class="score-big" id="sayScore">–</div><div><div class="fb" id="sayFb">Say it as many times as you like. Each try is scored.</div><div class="sub" id="saySub"></div><div class="dots" id="sayDots"></div></div></div></div></div>
   <div class="btnrow"><button class="btn primary" id="sayMic"${engine.on?' hidden':''}>Turn on mic</button><button class="btn primary" id="sayNext">Next word</button></div>`);
   D.sv=new TraceView($('#sayCanvas'));D.sv.tone=k;$('#sayMic').onclick=()=>engine.start();$('#sayNext').onclick=()=>{D.sv&&D.sv.destroy();D.sv=null;drSay();updateListener();};}
 function pickLetter(){return wpick(LETTERS,l=>1/(1+(S.lc[l.g]||0))**2);}
