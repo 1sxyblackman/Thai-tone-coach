@@ -304,7 +304,7 @@ table.rules td b{font-weight:700}
         <div class="score-row">
           <div class="score-big" id="trainScore">–</div>
           <div>
-            <div class="fb" id="trainFb">Say one syllable. The trace freezes when you stop.</div>
+            <div class="fb" id="trainFb">Say one syllable at your normal speed. The trace freezes when you stop.</div>
             <div class="sub" id="trainSub"></div>
             <div class="dots" id="trainDots"></div>
           </div>
@@ -699,30 +699,44 @@ const engine={on:false,listener:null,hooks:new Set(),mutedUntil:0,floor:0.004,hi
       L&&L.onLive&&L.onLive(this.seg);if(now-this.seg.t0>1600)this.endSeg();}
     else if(this.seg&&now-this.lastVoiced>180)this.endSeg();},
   endSeg(){const seg=this.seg;this.seg=null;if(!seg)return;const L=this.listener;seg.dur=seg.pts.length?seg.pts[seg.pts.length-1].ms:0;
-    if(seg.dur>=110&&seg.pts.length>=6)L&&L.onSyllable&&L.onSyllable(seg);else L&&L.onDiscard&&L.onDiscard(seg);}
+    if(seg.dur>=80&&seg.pts.length>=5)L&&L.onSyllable&&L.onSyllable(seg);else L&&L.onDiscard&&L.onDiscard(seg);}
 };
 let micBlocked=false;
 
 // ---------- scoring ----------
 function tolSt(){const r=rangeSt(),f={easy:.55,normal:.4,strict:.28}[S.set.lane]||.4;return f*(r.hi-r.lo)/2;}
 function interpPts(p,x){if(x<=p[0].x)return p[0].st;for(let i=1;i<p.length;i++){if(p[i].x>=x){const a=p[i-1],b=p[i],f=(x-a.x)/((b.x-a.x)||1);return a.st+(b.st-a.st)*f;}}return p[p.length-1].st;}
-function scoreSeg(seg,tone){const fit=seg.pts.map(p=>({x:p.ms/seg.dur,st:p.st}));const pts=fit.filter(p=>p.x>=.08&&p.x<=.94);if(pts.length<4)return null;
-  const N=16,u=[],t=[],c=TONES[tone].curve;for(let i=0;i<N;i++){const x=.08+.86*i/(N-1);u.push(interpPts(pts,x));t.push(vToSt(curveAt(c,x)));}
-  // each point earns full credit within 0.4 lane-widths, none beyond 1.5; the end of the syllable counts more than the start
-  const tol=tolSt(),wt=u.map((_,i)=>.6+.8*i/(N-1)),W=wt.reduce((a,b)=>a+b,0),cred=e=>clamp(1-(e-.4*tol)/(1.1*tol),0,1),um=avg(u),tm=avg(t);
-  const level=u.reduce((s,v,i)=>s+wt[i]*cred(Math.abs(v-t[i])),0)/W,shape=u.reduce((s,v,i)=>s+wt[i]*cred(Math.abs((v-um)-(t[i]-tm))),0)/W;
-  const ws={mid:.35,low:.35,high:.5,falling:.65,rising:.65}[tone];let score=Math.round(100*(ws*shape+(1-ws)*level));
-  const endMiss=Math.abs((avg(u.slice(-4))-avg(u.slice(6,10)))-(avg(t.slice(-4))-avg(t.slice(6,10))))>1.5*tol;if(endMiss)score=Math.min(score,45);
-  return{score,shape:Math.round(shape*100),level:Math.round(level*100),offset:um-tm,du:avg(u.slice(-4))-avg(u.slice(0,4)),dt:avg(t.slice(-4))-avg(t.slice(0,4)),endMiss,tol,fit};}
-function feedback(r,tone){const m=[];if(r.score>=80)m.push(`Clear ${TONES[tone].name.toLowerCase()} tone.`);
-  if(tone==='falling'&&r.du>r.dt*.5)m.push('Not enough fall. Start higher and let it drop all the way.');
-  if(tone==='rising'&&r.du<r.dt*.5)m.push('Not enough rise. Dip low first, then swoop up at the end.');
-  if(tone==='high'&&r.du<1)m.push('Keep climbing to the end. High tone rises.');
-  if(tone==='low'&&r.du>1.2)m.push('It bounced up at the end (an English habit). Keep it low and flat.');
+// Scoring compares your pitch with all five tone models, the way a listener would.
+// Each model keeps its average level, but its pitch movement may shrink to 45% or grow to 120% (everyday
+// speech moves less than the model), and your whole voice may sit a little higher or lower that day.
+const NAT=.8; // the lane starts at the size of everyday speech
+const tmpl=(k,x)=>vToSt(curveAt(TONES[k].curve,x));
+function tMean(k){let s=0;for(let i=0;i<16;i++)s+=tmpl(k,.06+.88*i/15);return s/16;}
+const SCORE={piv:.5}; // pitch movement is scaled around this share of the model's average level (0 = your normal voice)
+function laneAt(k,x,a,b){const m=SCORE.piv*tMean(k);return m+a+b*(tmpl(k,x)-m);}
+function driftSt(){const r=rangeSt();return .22*(r.hi-r.lo)/2;}
+function fitTone(k,xs,u,wt,W){const m=SCORE.piv*tMean(k),sh=xs.map(x=>tmpl(k,x)-m),A=driftSt();let best=null;
+  for(let b=.45;b<=1.2001;b+=.05){let sa=0;for(let i=0;i<u.length;i++)sa+=wt[i]*(u[i]-m-b*sh[i]);const a=clamp(sa/W,-A,A);
+    let se=0;for(let i=0;i<u.length;i++){const d=u[i]-(m+a+b*sh[i]);se+=wt[i]*d*d;}const e=Math.sqrt(se/W);if(!best||e<best.e)best={k,e,a,b};}
+  return best;}
+function scoreSeg(seg,tone){const fit=seg.pts.map(p=>({x:p.ms/seg.dur,st:p.st})),pts=fit.filter(p=>p.x>=.06&&p.x<=.94);if(pts.length<4)return null;
+  const N=16,xs=[],u=[];for(let i=0;i<N;i++){const x=.06+.88*i/(N-1);xs.push(x);u.push(interpPts(pts,x));}
+  const wt=xs.map((_,i)=>.6+.8*i/(N-1)),W=wt.reduce((a,b)=>a+b,0),tol=tolSt();
+  const fits=TK.map(k=>fitTone(k,xs,u,wt,W)),me=fits.find(f=>f.k===tone),rival=fits.filter(f=>f.k!==tone).sort((a,b)=>a.e-b.e)[0];
+  let score=Math.round(100*clamp(1-(me.e-.25*tol)/(.75*tol),0,1)),closest=tone;
+  if(rival.e<me.e){closest=rival.k;score=Math.min(score,rival.e<me.e*.8?45:60);}
+  const t=xs.map(x=>laneAt(tone,x,me.a,me.b)),tn=xs.map(x=>laneAt(tone,x,0,NAT));
+  return{score,closest,a:me.a,b:me.b,e:me.e,offset:avg(u)-avg(t),du:avg(u.slice(-4))-avg(u.slice(0,4)),dtN:avg(tn.slice(-4))-avg(tn.slice(0,4)),tol,fit};}
+function feedback(r,tone){const m=[],nm=k=>TONES[k].name.toLowerCase();
+  if(r.closest!==tone)m.push(`That sounded closer to a ${nm(r.closest)} tone.`);else if(r.score>=80)m.push(`Clear ${nm(tone)} tone.`);
+  if(tone==='falling'&&r.du>r.dtN*.35)m.push('Not enough fall. Start a little higher and let it drop.');
+  if(tone==='rising'&&r.du<r.dtN*.35)m.push('Not enough rise. Dip first, then lift at the end.');
+  if(tone==='high'&&r.du<.5)m.push('Let it climb a little toward the end.');
+  if(tone==='low'&&r.du>1.2)m.push('It bounced up at the end (an English habit). Keep it low.');
   if(tone==='mid'&&Math.abs(r.du)>2.5)m.push(r.du>0?'It rose. Keep it level and relaxed.':'It sank. Keep it level, like a calm "uh-huh".');
-  if(r.offset>r.tol)m.push('Overall a bit high. Relax down.');else if(r.offset<-r.tol)m.push('Overall a bit low. Lift up a little.');
-  if(r.endMiss&&!m.length)m.push('The end of the syllable went the wrong way. Watch the last part of the lane.');
+  if(r.offset>.3*r.tol)m.push('Overall a bit high. Relax down.');else if(r.offset<-.3*r.tol)m.push('Overall a bit low. Lift up a little.');
   if(!m.length)m.push(r.score>=60?'Close. Small adjustments only.':'Follow the shape of the coloured lane.');return m.join(' ');}
+const subLine=r=>`Closest tone: ${TONES[r.closest].name} · Pitch movement: ${r.b<.6?'small':r.b>1.05?'big':'about right'}`;
 const scoreColor=s=>s>=75?'var(--ok)':s>=50?'var(--warn)':'var(--bad)';
 
 // ---------- canvas view ----------
@@ -740,13 +754,13 @@ class TraceView{
     if(this.mode==='free'){const now=performance.now(),span=4000;g.strokeStyle=ink;g.lineWidth=4;g.lineCap='round';g.lineJoin='round';g.beginPath();let pen=false;
       this.free.forEach(p=>{if(p.st===null){pen=false;return;}const x=X(1-(now-p.t)/span),y=Y(p.st);pen?g.lineTo(x,y):g.moveTo(x,y);pen=true;});g.stroke();
       g.fillStyle=muted;g.textBaseline='alphabetic';g.fillText('4 seconds ago',Lm,H-8);g.textAlign='right';g.fillText('now',W-R,H-8);g.textAlign='left';return;}
-    const c=TONES[this.tone].curve,tol=tolSt(),N=40;
-    g.beginPath();for(let i=0;i<=N;i++){const x=i/N,s=vToSt(curveAt(c,x));i?g.lineTo(X(x),Y(s+tol)):g.moveTo(X(x),Y(s+tol));}for(let i=N;i>=0;i--){const x=i/N;g.lineTo(X(x),Y(vToSt(curveAt(c,x))-tol));}g.closePath();g.fillStyle=hexA(tc,.17);g.fill();
-    g.beginPath();for(let i=0;i<=N;i++){const x=i/N,y=Y(vToSt(curveAt(c,x)));i?g.lineTo(X(x),y):g.moveTo(X(x),y);}g.strokeStyle=tc;g.lineWidth=3;g.setLineDash([10,7]);g.stroke();g.setLineDash([]);
+    const tol=tolSt(),bw=.55*tol,N=40,ab=this.ab||{a:0,b:NAT},L_=x=>laneAt(this.tone,x,ab.a,ab.b);
+    g.beginPath();for(let i=0;i<=N;i++){const x=i/N,s=L_(x);i?g.lineTo(X(x),Y(s+bw)):g.moveTo(X(x),Y(s+bw));}for(let i=N;i>=0;i--){const x=i/N;g.lineTo(X(x),Y(L_(x)-bw));}g.closePath();g.fillStyle=hexA(tc,.17);g.fill();
+    g.beginPath();for(let i=0;i<=N;i++){const x=i/N,y=Y(L_(x));i?g.lineTo(X(x),y):g.moveTo(X(x),y);}g.strokeStyle=tc;g.lineWidth=3;g.setLineDash([10,7]);g.stroke();g.setLineDash([]);
     g.fillStyle=muted;g.textBaseline='alphabetic';g.fillText('start of syllable',Lm,H-8);g.textAlign='right';g.fillText('end',W-R,H-8);g.textAlign='left';
     g.lineCap='round';g.lineJoin='round';
     if(this.ghost){g.strokeStyle=hexA(muted,.45);g.lineWidth=3;g.beginPath();this.ghost.forEach((p,i)=>i?g.lineTo(X(p.x),Y(p.st)):g.moveTo(X(p.x),Y(p.st)));g.stroke();}
-    if(this.fit){g.lineWidth=6;for(let i=1;i<this.fit.length;i++){const a=this.fit[i-1],b=this.fit[i],ok=Math.abs(b.st-vToSt(curveAt(c,b.x)))<=tol;g.strokeStyle=ok?ink:bad;g.beginPath();g.moveTo(X(a.x),Y(a.st));g.lineTo(X(b.x),Y(b.st));g.stroke();}}
+    if(this.fit){g.lineWidth=6;for(let i=1;i<this.fit.length;i++){const a=this.fit[i-1],b=this.fit[i],ok=Math.abs(b.st-L_(b.x))<=bw*1.15;g.strokeStyle=ok?ink:bad;g.beginPath();g.moveTo(X(a.x),Y(a.st));g.lineTo(X(b.x),Y(b.st));g.stroke();}}
     if(this.live&&this.live.pts.length){const p=this.live.pts,span=Math.max(700,p[p.length-1].ms);g.strokeStyle=ink;g.lineWidth=5;g.beginPath();p.forEach((q,i)=>{const x=X(q.ms/span),y=Y(q.st);i?g.lineTo(x,y):g.moveTo(x,y);});g.stroke();
       const q=p[p.length-1];g.beginPath();g.arc(X(q.ms/span),Y(q.st),7,0,Math.PI*2);g.fillStyle=ink;g.fill();}}
 }
@@ -770,25 +784,25 @@ const trainer={view:null,tg:null,idx:0,res:[],from:null,mode:'syl',scores:[],pen
     engine.hooks.add((hz,now)=>{if(curTab!=='speak')return;if(this.mode==='free'){this.view.free.push({t:now,st:hz?12*Math.log2(hz/S.cal.mid):null});while(this.view.free.length&&now-this.view.free[0].t>4200)this.view.free.shift();this.view.draw();}
       if(!this.hzT||now-this.hzT>120){this.hzT=now;$('#liveHz').textContent=hz?`Hearing ${Math.round(hz)} Hz`:'Listening…';}});},
   cur(){return this.tg.steps[Math.min(this.idx,this.tg.steps.length-1)];},
-  setTarget(tg,from){clearTimeout(this.pend);this.pend=0;this.tg=tg;this.idx=0;this.res=[];if(from!==undefined)this.from=from;this.view.tone=this.cur().t;this.view.fit=this.view.ghost=this.view.live=null;
+  setTarget(tg,from){clearTimeout(this.pend);this.pend=0;this.tg=tg;this.idx=0;this.res=[];if(from!==undefined)this.from=from;this.view.tone=this.cur().t;this.view.fit=this.view.ghost=this.view.live=this.view.ab=null;
     $('#trainScore').textContent='–';$('#trainScore').style.color='';$('#trainSub').textContent='';$('#tAgain').hidden=true;
-    $('#trainFb').textContent=tg.steps.length>1?'Say one syllable at a time. Each one is scored, then the next lights up.':'Say it once. The trace freezes when you stop.';
+    $('#trainFb').textContent=tg.steps.length>1?'Say one syllable at a time. Each one is scored, then the next lights up.':'Say it once, at your normal speed. The trace freezes when you stop.';
     $('#backBar').hidden=!this.from;if(this.from)$('#backBtn').textContent='Back to '+LBL[this.from.tab];this.render();this.view.draw();},
   render(){const tg=this.tg,multi=tg.steps.length>1,s=this.cur();$('#tgtThai').textContent=tg.th;$('#tgtRom').innerHTML=romHTML(tg.steps,multi?this.idx:-1);$('#tgtEn').textContent=tg.en;
     $('#tgtTone').innerHTML=(multi?`<div class="sub" style="text-align:right">Syllable ${Math.min(this.idx+1,tg.steps.length)} of ${tg.steps.length}</div>`:'')+`<div style="display:flex;align-items:center;gap:8px">${toneSVG(s.t)}${tag(s.t)}</div>`;
     const sp=$('#stepper');sp.hidden=!multi;if(multi)sp.innerHTML=tg.steps.map((x,i)=>`<button class="step${i===this.idx?' cur':''}" data-i="${i}"><span class="r t-${x.t}">${esc(x.r)}</span><small>${this.res[i]!=null?`<b style="color:${scoreColor(this.res[i])}">${this.res[i]}%</b>`:TONES[x.t].name}</small></button>`).join('');
     $$('#tonePick button').forEach(b=>b.setAttribute('aria-pressed',!multi&&b.dataset.k===s.t&&this.tg.th===TONES[s.t].ex[0]));
     $('#tCue').innerHTML=`<b class="t-${s.t}">${TONES[s.t].name}:</b> ${TONES[s.t].how}<br><b>Body cue:</b> ${TONES[s.t].body}`;},
-  jump(i){clearTimeout(this.pend);this.pend=0;this.idx=i;this.view.tone=this.cur().t;this.view.fit=this.view.ghost=null;this.view.draw();this.render();const s=this.cur();s.th?speak(s.th,[s.t]):hum([s.t]);},
-  advance(){clearTimeout(this.pend);this.pend=0;this.idx++;this.view.tone=this.cur().t;this.view.fit=this.view.ghost=null;this.view.draw();this.render();},
+  jump(i){clearTimeout(this.pend);this.pend=0;this.idx=i;this.view.tone=this.cur().t;this.view.fit=this.view.ghost=this.view.ab=null;this.view.draw();this.render();const s=this.cur();s.th?speak(s.th,[s.t]):hum([s.t]);},
+  advance(){clearTimeout(this.pend);this.pend=0;this.idx++;this.view.tone=this.cur().t;this.view.fit=this.view.ghost=this.view.ab=null;this.view.draw();this.render();},
   onLive(seg){if(this.pend)this.advance();$('#trainMsg').hidden=true;this.view.live=seg;this.view.draw();},
   onDiscard(){this.view.live=null;this.view.draw();},
   onSyllable(seg){const multi=this.tg.steps.length>1;if(multi&&this.idx>=this.tg.steps.length)return;const tone=this.cur().t,r=scoreSeg(seg,tone);this.view.live=null;
     if(!r){$('#trainFb').textContent='Too short to judge. Hold the vowel a little longer.';this.view.draw();return;}
-    this.view.ghost=this.view.fit;this.view.fit=r.fit;this.view.draw();rec('say:'+tone,r.score);if(r.score>=70)addXP(10);else if(r.score>=50)addXP(5);
+    this.view.ghost=this.view.fit;this.view.fit=r.fit;this.view.ab={a:r.a,b:r.b};this.view.draw();rec('say:'+tone,r.score);if(r.score>=70)addXP(10);else if(r.score>=50)addXP(5);
     this.scores.push(r.score);if(this.scores.length>8)this.scores.shift();
     $('#trainScore').textContent=r.score+'%';$('#trainScore').style.color=scoreColor(r.score);$('#trainFb').textContent=feedback(r,tone);
-    $('#trainSub').textContent=`Shape ${r.shape}% · Pitch level ${r.level}%`;$('#trainDots').innerHTML='<span class="sub" style="border:0;padding:0">Recent:</span>'+this.scores.map(s=>`<span style="color:${scoreColor(s)}">${s}</span>`).join('');
+    $('#trainSub').textContent=subLine(r);$('#trainDots').innerHTML='<span class="sub" style="border:0;padding:0">Recent:</span>'+this.scores.map(s=>`<span style="color:${scoreColor(s)}">${s}</span>`).join('');
     if(multi){this.res[this.idx]=r.score;if(this.idx<this.tg.steps.length-1){this.render();this.pend=setTimeout(()=>this.advance(),1100);}
       else{const a=Math.round(avg(this.res.filter(x=>x!=null)));$('#trainFb').textContent+=` Phrase done: average ${a}%. Tap any syllable to redo it.`;$('#tAgain').hidden=false;this.render();this.idx=this.tg.steps.length;}}}
 };
@@ -863,8 +877,8 @@ function drWord(){D.done=false;
     r.innerHTML=`<div class="rv ${ok?'ok':'no'}">${ok?'Right.':'Not quite.'} You heard ${esc(it.th)} (${esc(it.r)}), “${esc(it.en)}”.</div>${set.items.map(x=>`<div class="wordrow"><span class="th-m">${esc(x.th)}</span><span><span class="rom">${romHTML(x.steps)}</span> ${tag(x.t)}<br><span class="note">${esc(x.en)}</span></span><button class="btn" data-say="${esc(x.th)}" data-tones="${x.t}">Hear</button></div>`).join('')}<p class="note">${esc(set.note)}</p>`;$('#dNext').hidden=false;});}
 const sayL={onLive(seg){if(!D.sv)return;$('#sayMsg')&&($('#sayMsg').hidden=true);D.sv.live=seg;D.sv.draw();},onDiscard(){if(D.sv){D.sv.live=null;D.sv.draw();}},
   onSyllable(seg){if(!D.sv||!D.cur)return;const k=D.cur.t,r=scoreSeg(seg,k);D.sv.live=null;if(!r){$('#sayFb').textContent='Too short to judge. Hold the vowel a little longer.';D.sv.draw();return;}
-    D.sv.ghost=D.sv.fit;D.sv.fit=r.fit;D.sv.draw();rec('say:'+k,r.score);if(r.score>=70)addXP(10);else if(r.score>=50)addXP(5);
-    $('#sayScore').textContent=r.score+'%';$('#sayScore').style.color=scoreColor(r.score);$('#sayFb').textContent=feedback(r,k);$('#saySub').textContent=`Shape ${r.shape}% · Pitch level ${r.level}% · ${skillLine('say',k)}`;}};
+    D.sv.ghost=D.sv.fit;D.sv.fit=r.fit;D.sv.ab={a:r.a,b:r.b};D.sv.draw();rec('say:'+k,r.score);if(r.score>=70)addXP(10);else if(r.score>=50)addXP(5);
+    $('#sayScore').textContent=r.score+'%';$('#sayScore').style.color=scoreColor(r.score);$('#sayFb').textContent=feedback(r,k);$('#saySub').textContent=subLine(r)+' · '+skillLine('say',k);}};
 function drSay(){D.done=false;const k=pickTone('say',D.focus),it=rnd(POOL.filter(w=>w.t===k));D.cur=it;
   dbox(`<div class="dh"><h2>Say it</h2><span class="meta">${skillLine('say',k)}</span></div><div class="say-grid"><div><div class="th-xl">${esc(it.th)}</div><div class="rom">${romHTML(it.steps)}</div><p>“${esc(it.en)}” ${tag(k)}</p><p class="note">${TONES[k].body}</p>
   <div class="btnrow"><button class="btn" data-say="${esc(it.th)}" data-tones="${k}">Hear it</button><button class="btn" data-hum="${k}">Hear the shape</button></div></div>
@@ -1030,7 +1044,7 @@ window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredIns
 $('#installBtn').onclick=async()=>{if(!deferredInstall)return;deferredInstall.prompt();try{await deferredInstall.userChoice;}catch(e){}deferredInstall=null;$('#installBtn').hidden=true;};
 window.addEventListener('appinstalled',()=>{$('#installBtn').hidden=true;toast('Installed. Open Thai Tone Coach from your home screen.');});
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
-window.__TTC={S:()=>S,numSyl,toneOf,sylls,WORDS,NUMS,LETTERS,PHRASES,SETS,POOL,CARDS,scoreSeg,engine,trainer,TONES,go,openDrill,dueCount,yin};
+window.__TTC={SCORE,S:()=>S,numSyl,toneOf,sylls,WORDS,NUMS,LETTERS,PHRASES,SETS,POOL,CARDS,scoreSeg,engine,trainer,TONES,go,openDrill,dueCount,yin};
 }
 </script>
 </body>
