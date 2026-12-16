@@ -2611,7 +2611,9 @@ document.addEventListener('DOMContentLoaded',function(){var n=LP.name;
         $("hf-heard").textContent=isRetry
           ? "Try again — say the Spanish for: "+(item.en||"")
           : "Say the Spanish for: "+(item.en||"");
-        await hfSpeak(isRetry?("Try again. How do you say: "+meaningF+" in Spanish?"):("Flash card. How do you say: "+meaningF+" in Spanish?"),"en-US",1);
+        /* A retry plays only the target phrase (slower). You already heard the meaning and the guide. */
+        if(isRetry) await hfSpeak(item.th,"es-MX",0.6);
+        else await hfSpeak("Flash card. How do you say: "+meaningF+" in Spanish?","en-US",1);
         if(!hfActive) return "stopped";
         await hfDelay(420);
         if(!hfActive) return "stopped";
@@ -2631,11 +2633,6 @@ document.addEventListener('DOMContentLoaded',function(){var n=LP.name;
           recEngine.reset();
           hfRevealFlashAnswer(item);
           if(retriesLeft>0){
-            await hfSpeak("I didn't hear you. Voice reset. The answer was:","en-US",1);
-            if(!hfActive) return "stopped";
-            await hfSpeak(item.th,"es-MX",0.72);
-            if(!hfActive) return "stopped";
-            await hfSpeak(retriesLeft===1?"One try left. Say it now after you hear it again.":"Listen, then try again.","en-US",1);
             await hfDelay(500);
             if(!hfActive) return "stopped";
             return hfRunFlashAttempt(item, attempt+1);
@@ -2657,10 +2654,13 @@ document.addEventListener('DOMContentLoaded',function(){var n=LP.name;
         attempts++; scoreSum+=scoreF; if(scoreF>=90) greatCount++;
         $("stat-attempts").textContent=attempts; $("stat-average").textContent=Math.round(scoreSum/Math.max(1,attempts))+"%"; $("stat-great").textContent=greatCount;
         hfDone++; hfScoreSum+=scoreF; hfUpdateProgress();
-        await hfSpeak("The Spanish is:","en-US",1);
-        if(!hfActive) return "stopped";
-        await hfSpeak(item.th,"es-MX",0.85);
-        if(!hfActive) return "stopped";
+        var retryF=scoreF<60 && retriesLeft>0; /* on a retry the answer is played as the retry prompt instead */
+        if(!retryF){
+          await hfSpeak("The Spanish is:","en-US",1);
+          if(!hfActive) return "stopped";
+          await hfSpeak(item.th,"es-MX",0.85);
+          if(!hfActive) return "stopped";
+        }
         var spokenF;
         if(scoreF>=90) spokenF="Perfect! "+scoreF+" percent.";
         else if(scoreF>=70) spokenF="Good. "+scoreF+" percent.";
@@ -2669,7 +2669,6 @@ document.addEventListener('DOMContentLoaded',function(){var n=LP.name;
         await hfSpeak(spokenF,"en-US",1);
         if(!hfActive) return "stopped";
         if(scoreF<60 && retriesLeft>0){
-          await hfSpeak(retriesLeft===1?"Now say it again — last try.":"Now say it again.","en-US",1);
           await hfDelay(350);
           hfDone--; hfScoreSum-=scoreF;
           attempts--; scoreSum-=scoreF; if(scoreF>=90) greatCount--;
@@ -2692,7 +2691,8 @@ document.addEventListener('DOMContentLoaded',function(){var n=LP.name;
         /* Prompt: the instruction in English, then the Spanish itself in
            the Spanish voice. The English meaning is never spoken before
            the user tries — that's the answer. */
-        await hfSpeak(isRetry?"Try again. What does this mean in English?":"Flash card. What does this mean in English?","en-US",1);
+        /* A retry plays only the target phrase (slower). You already heard the meaning and the guide. */
+        if(!isRetry) await hfSpeak("Flash card. What does this mean in English?","en-US",1);
         if(!hfActive) return "stopped";
         await hfSpeak(item.th,"es-MX", isRetry?0.55:0.85);
         if(!hfActive) return "stopped";
@@ -2714,11 +2714,6 @@ document.addEventListener('DOMContentLoaded',function(){var n=LP.name;
           recEngine.reset();
           hfRevealFlashAnswer(item);
           if(retriesLeft>0){
-            await hfSpeak("I didn't hear you. Voice reset. The answer was:","en-US",1);
-            if(!hfActive) return "stopped";
-            await hfSpeak(targetEn,"en-US",0.9);
-            if(!hfActive) return "stopped";
-            await hfSpeak(retriesLeft===1?"One try left. Listen to the Spanish again, then say the English.":"Listen to the Spanish again, then try again.","en-US",1);
             await hfDelay(500);
             if(!hfActive) return "stopped";
             return hfRunFlashReverseAttempt(item, attempt+1);
@@ -2752,7 +2747,6 @@ document.addEventListener('DOMContentLoaded',function(){var n=LP.name;
         await hfSpeak(spokenR,"en-US",1);
         if(!hfActive) return "stopped";
         if(scoreR<60 && retriesLeft>0){
-          await hfSpeak(retriesLeft===1?"Now say it again — last try.":"Now say it again.","en-US",1);
           await hfDelay(350);
           hfDone--; hfScoreSum-=scoreR;
           attempts--; scoreSum-=scoreR; if(scoreR>=90) greatCount--;
@@ -2778,14 +2772,13 @@ document.addEventListener('DOMContentLoaded',function(){var n=LP.name;
            the phrase means or how the pronunciation guide reads. Order per round:
            English meaning (English voice) -> pronunciation guide, i.e. the
            pronunciation guide (English voice, slower) -> the Spanish itself (Spanish
-           voice, the real pronunciation) -> beep -> your turn. On a retry
-           the whole thing repeats, slower. */
+           voice, the real pronunciation) -> beep -> your turn. A retry plays
+           only the target phrase, slower (the screen still shows the meaning). */
         var meaning=(item.en||"").replace(/\s+/g," ").replace(/—/g,",").trim();
         var pron=(item.ro||"").replace(/\s+/g," ").trim();
         meaning=meaning.replace(/[.]+$/,""); var endP=/[?!]$/.test(meaning)?"":".";
-        if(isRetry){
-          await hfSpeak("Listen again, slower."+(meaning?" In English: "+meaning+endP:""),"en-US",0.95);
-        } else {
+        /* A retry plays only the target phrase (slower). You already heard the meaning and the guide. */
+        if(!isRetry){
           await hfSpeak("Listen."+(meaning?" In English: "+meaning+endP:""),"en-US",1);
         }
         if(!hfActive) return "stopped";
@@ -2814,7 +2807,6 @@ document.addEventListener('DOMContentLoaded',function(){var n=LP.name;
              3 retries) before giving up on it. */
           recEngine.reset();
           if(retriesLeft>0){
-            await hfSpeak("I didn't hear you. Voice reset. "+(retriesLeft===1?"One try left.":retriesLeft+" tries left."),"en-US",1);
             await hfDelay(500);
             if(!hfActive) return "stopped";
             return hfRunAttempt(item, attempt+1);
@@ -2841,7 +2833,6 @@ document.addEventListener('DOMContentLoaded',function(){var n=LP.name;
         await hfSpeak(spokenScore,"en-US",1);
         if(!hfActive) return "stopped";
         if(score<60 && retriesLeft>0){
-          await hfSpeak(retriesLeft===1?"Listen again — last try.":"Listen again.","en-US",1);
           await hfDelay(350);
           /* retry doesn't double-count: roll back the counters for the retry attempt's predecessor */
           hfDone--; hfScoreSum-=score;
