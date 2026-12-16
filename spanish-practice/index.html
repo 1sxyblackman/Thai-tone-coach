@@ -1079,6 +1079,8 @@ document.addEventListener('DOMContentLoaded',function(){var n=LP.name;
                 <span id="hf-progress">Not started</span>
                 <span id="hf-wake-status">Screen: normal</span>
               </div>
+              <details class="mic-details" ontoggle="var e=document.getElementById('mic-log');if(this.open&&window.__micLogText)e.textContent=window.__micLogText();" style="margin-top:12px"><summary style="cursor:pointer;color:var(--ink-dim);font-size:14px">Mic details (for troubleshooting)</summary>
+                <pre id="mic-log" style="white-space:pre-wrap;font-size:13px;color:var(--ink-dim);max-height:220px;overflow:auto;margin:8px 0 0">Nothing yet.</pre></details>
 
               <div class="hf-tips">
                 <strong>How a round works — all by voice:</strong>
@@ -1597,6 +1599,7 @@ document.addEventListener('DOMContentLoaded',function(){var n=LP.name;
          the next one may start. */
       var lastRecEndAt=0;
       function stopListening(){ if(activeStop) activeStop(); }
+      window.__micLogText=function(){ return micLog.length?micLog.join("\n"):"Nothing yet."; };
 
       /* --- One shared recognizer, reused for every listen ---
          Root cause of "stops hearing me after about five tries": the
@@ -1620,8 +1623,13 @@ document.addEventListener('DOMContentLoaded',function(){var n=LP.name;
          onend and then kicks in. And if the instance ever truly
          wedges (onend never arrives), the engine replaces it — once,
          as a recovery, never once per try. */
+      /* Mic log: the last 40 speech-service events, shown under Hands-Free ("Mic details") to diagnose a deaf mic. */
+      var micLog=[];
+      function mlog(m){ var d=new Date(); micLog.push(("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2)+":"+("0"+d.getSeconds()).slice(-2)+"  "+m); if(micLog.length>40) micLog.shift(); var el=document.getElementById("mic-log"); if(el && el.offsetParent) el.textContent=micLog.join("\n"); }
       var recEngine={
         rec:null,
+        single:false, /* true after the service went deaf twice: listen one phrase per run (continuous off), which recovers more reliably */
+        deafCount:0,
         state:"idle", /* "idle" | "running" (started, onend not yet seen) */
         activeSink:null,
         pendingSink:null,
@@ -1632,9 +1640,10 @@ document.addEventListener('DOMContentLoaded',function(){var n=LP.name;
           try{ r=new SR(); }catch(e){ r=null; }
           if(!r) return null;
           var self=this;
+          mlog("new recognizer");
           r.onresult=function(ev){ if(self.activeSink) self.activeSink.result(ev); };
-          r.onerror=function(ev){ if(self.activeSink) self.activeSink.error(ev); };
-          r.onend=function(){ self.ended(); };
+          r.onerror=function(ev){ mlog("error: "+((ev&&ev.error)||"?")); if(self.activeSink) self.activeSink.error(ev); };
+          r.onend=function(){ mlog("ended"); self.ended(); };
           return r;
         },
         ensure:function(){
@@ -1668,7 +1677,8 @@ document.addEventListener('DOMContentLoaded',function(){var n=LP.name;
           }
           this.activeSink=sink;
           var r=this.rec;
-          try{ r.lang=lang||sink.pendingLang||"es-MX"; r.interimResults=true; r.maxAlternatives=3; r.continuous=true; }catch(e){}
+          try{ r.lang=lang||sink.pendingLang||"es-MX"; r.interimResults=true; r.maxAlternatives=3; r.continuous=!this.single; }catch(e){}
+          mlog("start ("+(this.single?"one phrase":"continuous")+")");
           sink.pendingLang=null;
           this.state="running";
           try{
@@ -1694,6 +1704,7 @@ document.addEventListener('DOMContentLoaded',function(){var n=LP.name;
         stop:function(){
           if(this.rec && this.state==="running"){ try{ this.rec.stop(); }catch(e){} }
         },
+        noteDeaf:function(){ this.deafCount++; mlog("no sound from the speech service: fresh recognizer"); if(this.deafCount>=2 && !this.single){ this.single=true; mlog("switching to one-phrase mode"); } },
         reset:function(){
           /* Full voice-engine reset: throw the current recognizer
              instance away entirely so the next start() builds a
@@ -1806,6 +1817,19 @@ document.addEventListener('DOMContentLoaded',function(){var n=LP.name;
         var restartCount=0, emptyStreak=0, networkRetries=0, wantNetworkRetry=false;
         var recEnded=true, startBeganAt=0, resultsThisStart=0;
         var MAX_RESTARTS=10, REC_COOLDOWN_MS=600;
+        /* Deaf detector: if a run has been open for 8 s without a single word coming back, the speech
+           service has most likely gone deaf (the "stops hearing me after a few tries" problem). Replace the
+           recognizer and reopen at once, up to 3 times per listen, instead of waiting out the 30 s window. */
+        var deafTimer=null, deafResets=0, DEAF_MS=8000;
+        function armDeaf(){
+          if(deafTimer) clearTimeout(deafTimer);
+          deafTimer=setTimeout(function(){
+            deafTimer=null;
+            if(finished||stopped||heardSpeech||deafResets>=3) return;
+            deafResets++; recEngine.noteDeaf(); recEngine.reset(); recEnded=true;
+            scheduleRestart(REC_COOLDOWN_MS);
+          }, DEAF_MS);
+        }
 
         function clearTimers(){
           if(watchdogTimer){ clearInterval(watchdogTimer); watchdogTimer=null; }
@@ -1813,6 +1837,7 @@ document.addEventListener('DOMContentLoaded',function(){var n=LP.name;
           if(restartTimer){ clearTimeout(restartTimer); restartTimer=null; }
           if(safetyTimer){ clearTimeout(safetyTimer); safetyTimer=null; }
           if(hardTimer){ clearTimeout(hardTimer); hardTimer=null; }
+          if(deafTimer){ clearTimeout(deafTimer); deafTimer=null; }
         }
         function finish(errCode){
           if(finished) return;
@@ -1874,7 +1899,7 @@ document.addEventListener('DOMContentLoaded',function(){var n=LP.name;
                 var sc=target?scoreFn(txt,target):50;
                 if(sc>segScore){ segScore=sc; segText=txt; segConf=res[i].confidence||0; }
               }
-              if(segText){ heardSpeech=true; lastSpeechAt=Date.now(); resultsThisStart++; emptyStreak=0; }
+              if(segText){ if(!heardSpeech) mlog("heard words"); heardSpeech=true; lastSpeechAt=Date.now(); resultsThisStart++; emptyStreak=0; if(deafTimer){ clearTimeout(deafTimer); deafTimer=null; } }
               if(res.isFinal){
                 var combined=finalText?(finalText+" "+segText):segText;
                 var cScore=target?scoreFn(combined,target):segScore;
@@ -1937,7 +1962,7 @@ document.addEventListener('DOMContentLoaded',function(){var n=LP.name;
            wait for the previous run's onend to land. */
         var sink={
           kick:function(){ startRec(); },
-          started:function(){ recEnded=false; startBeganAt=Date.now(); resultsThisStart=0; startFails=0; },
+          started:function(){ recEnded=false; startBeganAt=Date.now(); resultsThisStart=0; startFails=0; if(!heardSpeech) armDeaf(); },
           result:function(ev){ handleResult(ev); },
           error:function(ev){ handleError(ev); },
           end:function(){ recEnded=true; lastRecEndAt=Date.now(); handleEnd(); },
