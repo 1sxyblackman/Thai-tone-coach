@@ -530,6 +530,23 @@
       .voice-settings label { display: flex; align-items: center; gap: 8px; white-space: nowrap; font-size: 15px; color: var(--ink-dim); min-width: 0; }
       .voice-settings select { background: var(--panel-2); color: var(--ink); border: 1px solid var(--line); border-radius: 999px; padding: 8px 14px; font-family: var(--head-font); font-size: 15px; min-height: 44px; max-width: 100%; min-width: 0; }
       .voice-settings #tts-voice, .voice-settings #tts-en-voice { max-width: min(300px, 56vw); }
+
+      /* recognizer card (device versions) */
+      .asr-card { margin: -6px 0 20px; padding: 14px 16px; background: var(--panel); border: 1px solid var(--line-soft); border-radius: 14px; font-size: 15.5px; line-height: 1.5; color: var(--ink-dim); }
+      .asr-card .asr-head { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: baseline; }
+      .asr-card .asr-head strong { color: var(--ink); font-size: 16px; }
+      .asr-card .asr-now { font-weight: 600; color: var(--ink); }
+      .asr-card .asr-row { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-top: 10px; }
+      .asr-card select { background: var(--panel-2); color: var(--ink); border: 1px solid var(--line); border-radius: 999px; padding: 8px 14px; font-family: inherit; font-size: 15px; min-height: 44px; max-width: 100%; }
+      .asr-card progress { width: min(260px, 60vw); height: 12px; }
+      .asr-card .asr-note { margin: 8px 0 0; font-size: 15px; }
+      .asr-card .asr-links { margin-top: 8px; font-size: 14.5px; }
+      .asr-card .asr-links a { color: var(--ink-dim); }
+      .hf-field.hf-tap-field label { display: flex; gap: 10px; align-items: center; font-size: 16px; cursor: pointer; text-transform: none; letter-spacing: 0; color: var(--ink); font-family: inherit; font-weight: 600; }
+      .hf-tap-field input { width: 22px; height: 22px; }
+      .hf-tap-field small { display: block; color: var(--ink-dim); font-size: 15px; margin-top: 4px; line-height: 1.45; }
+      #btn-hf-tap { animation: hfTapPulse 1.4s ease-in-out infinite; }
+      @keyframes hfTapPulse { 50% { transform: scale(1.03); } }
       .support-note strong { color: var(--ink); }
       .phrase-top { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 20px; }
       .phrase-top select { background: var(--panel-2); color: var(--ink); border: 1px solid var(--line); border-radius: 999px; padding: 10px 14px; font-family: var(--head-font); font-size: 14.5px; min-height: 44px; }
@@ -827,6 +844,9 @@ document.addEventListener('DOMContentLoaded',function(){var n=LP.name;
               <button class="btn btn-ghost btn-small" type="button" id="tts-test">▶ &nbsp;Test voice</button>
             </div>
 
+            <!-- SPEECH RECOGNIZER — which listener this device version uses (filled in by script) -->
+            <div class="asr-card" id="asr-card" aria-live="polite"></div>
+
             <!-- PHRASE PANEL -->
             <div id="panel-phrase" role="tabpanel" aria-labelledby="tab-phrase">
               <div class="phrase-top">
@@ -1020,6 +1040,10 @@ document.addEventListener('DOMContentLoaded',function(){var n=LP.name;
                     <option value="order">In order — top to bottom</option>
                   </select>
                 </div>
+                <div class="hf-field hf-tap-field">
+                  <label><input type="checkbox" id="hf-tap"> Tap to speak</label>
+                  <small>Start each answer with a tap instead of automatically. Use it if listening stalls (most likely on iPad).</small>
+                </div>
               </div>
 
               <div class="fc-area" id="fc-area" hidden>
@@ -1073,6 +1097,7 @@ document.addEventListener('DOMContentLoaded',function(){var n=LP.name;
               <div class="wave" id="wave-hf" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
 
               <button class="hf-main-btn" type="button" id="btn-hf-start">▶ &nbsp;Start Hands-Free<small>Speaks → beeps → listens → scores → next — automatically</small></button>
+              <button class="hf-main-btn" type="button" id="btn-hf-tap" hidden>🎤 &nbsp;Tap, then speak<small>Your turn</small></button>
               <button class="hf-stop-btn" type="button" id="btn-hf-stop" hidden>■ &nbsp;Stop Hands-Free</button>
 
               <div class="hf-meta">
@@ -1585,6 +1610,126 @@ document.addEventListener('DOMContentLoaded',function(){var n=LP.name;
 
       /* --- Speech recognition --- */
       var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+      /* ===== Device versions =====
+         One code base, three tuned versions: "android" (Galaxy Z Fold), "windows" (PC) and "ipad".
+         The build sets window.LP_DEVICE; the original links detect the device instead.
+         - android: Google's online recognizer, one phrase per run and a fresh listener per phrase
+           (Android ignores continuous listening); Thai Practice adds an offline Thai recognizer.
+         - windows: Chrome's on-device speech packs when installed (works offline), online otherwise;
+           in Edge, Microsoft's online recognizer.
+         - ipad: Apple dictation through Safari; one phrase per run, fresh listener per phrase,
+           no interim results, and a tap-to-speak fallback if Safari stops starting the mic. */
+      var LP_DEV=(function(){ var d=window.LP_DEVICE||"auto", ua=navigator.userAgent||"";
+        if(d!=="android"&&d!=="windows"&&d!=="ipad"){ d=/Android/i.test(ua)?"android":((/iPad|iPhone|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1))?"ipad":"windows"); }
+        return d; })();
+      var LP_DEV_NAME={android:"Fold (Android)",windows:"Windows PC",ipad:"iPad"}[LP_DEV];
+      var LP_KEY="spanishPractice", LP_LANG="es-MX", LP_LNAME="Spanish";
+      var LP_IS_EDGE=/Edg\//.test(navigator.userAgent||"");
+      /* Chrome on-device speech packs (Windows version). ONDEV.local[lang] = the local pack tag in use. */
+      var ONDEV={ ok:!!(SR && typeof SR.available==="function" && SR.prototype && ("processLocally" in SR.prototype)), local:{}, status:{}, busy:false };
+      function ondevCands(lang){ return lang.indexOf("es")===0 ? [lang,"es-US","es-ES"] : [lang]; }
+      try{ ONDEV.known=JSON.parse(localStorage.getItem(LP_KEY+".ondev")||"{}")||{}; }catch(e){ ONDEV.known={}; }
+      (function(){ var k=ONDEV.known[LP_LANG]; if(ONDEV.ok&&k&&k.s){ ONDEV.status[LP_LANG]=k.s; ONDEV.tag=k.tag; if(k.s==="available") ONDEV.local[LP_LANG]=k.tag; } })();
+      function ondevSave(lang){ ONDEV.known[lang]={s:ONDEV.status[lang],tag:ONDEV.tag}; try{ localStorage.setItem(LP_KEY+".ondev",JSON.stringify(ONDEV.known)); }catch(e){} }
+      function ondevForget(lang){ delete ONDEV.local[lang]; ONDEV.status[lang]="unavailable"; ondevSave(lang); mlog("Chrome's offline pack failed; listening online","fix"); }
+      /* Check (from a tap only) and download the pack if Chrome offers one. */
+      function ondevCheckAndInstall(lang){
+        ONDEV.err=""; ONDEV.status[lang]="checking"; renderAsrCard();
+        return ondevCheck(lang).then(function(st){ ondevSave(lang); renderAsrCard(); if(st==="downloadable") return ondevInstall(lang); return st==="available"; });
+      }
+      function ondevCheck(lang){
+        if(!ONDEV.ok) return Promise.resolve("unsupported");
+        var c=ondevCands(lang), best=null, order={available:0,downloading:1,downloadable:2,unavailable:3};
+        return c.reduce(function(p,tag){ return p.then(function(){ return SR.available({langs:[tag],processLocally:true}).then(function(s){
+          if(best===null||order[s]<order[best.s]) best={s:s,tag:tag}; },function(){}); }); }, Promise.resolve()).then(function(){
+          ONDEV.status[lang]=best?best.s:"unavailable"; ONDEV.tag=best?best.tag:null;
+          if(best&&best.s==="available") ONDEV.local[lang]=best.tag; else delete ONDEV.local[lang];
+          return ONDEV.status[lang]; });
+      }
+      function ondevInstall(lang){
+        if(!ONDEV.ok||ONDEV.busy) return Promise.resolve(false);
+        var tag=ONDEV.tag||lang; ONDEV.busy=true; ONDEV.status[lang]="downloading"; renderAsrCard();
+        var p; try{ p=SR.install({langs:[tag],processLocally:true}); }catch(e){ p=Promise.reject(e); }
+        return Promise.resolve(p).then(function(ok){ ONDEV.busy=false; return ondevCheck(lang).then(function(){ ondevSave(lang); renderAsrCard(); return ok; }); },
+          function(e){ ONDEV.busy=false; ONDEV.err=(e&&e.name==="NotAllowedError")?"Chrome blocked the download. Tap the button again.":"The download didn't start. Try again later."; return ondevCheck(lang).then(function(){ renderAsrCard(); return false; }); });
+      }
+      function ondevLocal(lang){ return ONDEV.local[lang]||null; }
+
+      /* Offline recognizer (Thai Practice, Fold version): see ../vendor/offline-asr.js */
+      var ASR_MODE_KEY=LP_KEY+".asrMode";
+      var ASR={ ready:false, pct:-1, err:"", netFailAt:0, lastEngine:"" };
+      function asrMode(){ var m=null; try{ m=localStorage.getItem(ASR_MODE_KEY); }catch(e){} return (m==="online"||m==="offline"||m==="auto")?m:"auto"; }
+      function asrHasOffline(){ return !!window.OfflineASR && LP_LANG.indexOf("th")===0 && LP_DEV==="android"; }
+      function asrUseOffline(lang){
+        if(!asrHasOffline()||!ASR.ready||(lang||"").indexOf("th")!==0) return false;
+        var m=asrMode(); if(m==="offline") return true; if(m==="online") return !SR;
+        return !SR || navigator.onLine===false || (Date.now()-ASR.netFailAt<120000);
+      }
+      if(asrHasOffline()){ window.OfflineASR.isDownloaded().then(function(ok){ ASR.ready=ok; renderAsrCard(); }); }
+      window.addEventListener("online",function(){ ASR.netFailAt=0; renderAsrCard(); });
+      window.addEventListener("offline",function(){ renderAsrCard(); });
+      function fmtMB(b){ return Math.round(b/1048576)+" MB"; }
+      function renderAsrCard(){
+        var el=document.getElementById("asr-card"); if(!el) return;
+        var h='<div class="asr-head"><strong>Listening</strong><span>'+LP_DEV_NAME+' version</span></div>';
+        var now="";
+        if(LP_DEV==="android"){
+          var off=asrUseOffline(LP_LANG);
+          now=off?"Offline, on this phone (no internet needed)":(navigator.onLine===false?"No internet: online listening won't work":"Online, Google's recognizer");
+          h+='<div class="asr-note">Now using: <span class="asr-now">'+now+'</span></div>';
+          if(asrHasOffline()){
+            var m=asrMode();
+            h+='<div class="asr-row"><label for="asr-mode">Recognizer</label><select id="asr-mode">'
+              +'<option value="auto"'+(m==="auto"?" selected":"")+'>Auto: online, offline when there\'s no signal</option>'
+              +'<option value="online"'+(m==="online"?" selected":"")+'>Online only</option>'
+              +'<option value="offline"'+(m==="offline"?" selected":"")+'>Offline only</option></select></div>';
+            if(ASR.pct>=0&&ASR.pct<100) h+='<div class="asr-row">Downloading offline Thai: '+ASR.pct+'% <progress max="100" value="'+ASR.pct+'"></progress></div>';
+            else if(ASR.ready) h+='<div class="asr-row">Offline Thai pack: <strong>ready</strong> ('+fmtMB(window.OfflineASR.totalBytes)+') <button class="btn btn-ghost btn-small" type="button" id="asr-off-rm">Remove</button></div>';
+            else h+='<div class="asr-row">Offline Thai pack: not downloaded <button class="btn btn-amber btn-small" type="button" id="asr-off-dl">Download ('+fmtMB(window.OfflineASR.totalBytes)+')</button></div>'
+              +'<p class="asr-note">Download it on Wi-Fi before the trip. Offline answers take a second or two longer. English answers (Thai-first flash cards) still need internet.</p>';
+            if(ASR.err) h+='<p class="asr-note"><strong>'+ASR.err+'</strong></p>';
+          } else {
+            h+='<p class="asr-note">Needs an internet connection.</p>';
+          }
+        } else if(LP_DEV==="windows"){
+          var st=ONDEV.status[LP_LANG], loc=ondevLocal(LP_LANG);
+          if(!ONDEV.ok){
+            now=LP_IS_EDGE?"Online, Microsoft's recognizer (Edge)":"Online";
+            h+='<div class="asr-note">Now using: <span class="asr-now">'+now+'</span></div>';
+            h+='<p class="asr-note">For offline '+LP_LNAME+' listening on this PC, open this version in <strong>Chrome</strong> and install it from there (⋮ menu, then Cast, save and share, then Install page as app).</p>';
+          } else {
+            now=loc?"On this PC, Chrome's offline "+LP_LNAME+" pack":(LP_IS_EDGE?"Online, Microsoft's recognizer (Edge)":"Online, Google's recognizer");
+            h+='<div class="asr-note">Now using: <span class="asr-now">'+now+'</span></div>';
+            if(!st) h+='<div class="asr-row">Chrome offline '+LP_LNAME+' pack: <button class="btn btn-amber btn-small" type="button" id="asr-ondev-dl">Check and download</button></div><p class="asr-note">Lets this PC listen without internet. Chrome downloads it once; it can take a few minutes.</p>';
+            else if(st==="checking") h+='<div class="asr-row">Chrome offline '+LP_LNAME+' pack: checking…</div>';
+            else if(st==="downloadable") h+='<div class="asr-row">Chrome offline '+LP_LNAME+' pack: not installed <button class="btn btn-amber btn-small" type="button" id="asr-ondev-dl">Download</button></div>';
+            else if(st==="downloading") h+='<div class="asr-row">Chrome offline '+LP_LNAME+' pack: downloading… (this can take a few minutes)</div>';
+            else if(st==="available") h+='<div class="asr-row">Chrome offline '+LP_LNAME+' pack: <strong>installed</strong>'+(ONDEV.tag&&ONDEV.tag!==LP_LANG?' ('+ONDEV.tag+')':'')+'</div>';
+            else if(st==="unavailable") h+='<p class="asr-note">Chrome has no offline '+LP_LNAME+' pack for this PC, so it listens online. <button class="btn btn-ghost btn-small" type="button" id="asr-ondev-dl">Check again</button></p>';
+            if(ONDEV.err) h+='<p class="asr-note"><strong>'+ONDEV.err+'</strong></p>';
+          }
+        } else {
+          h+='<div class="asr-note">Now using: <span class="asr-now">Apple dictation through Safari (needs internet)</span></div>';
+          h+='<p class="asr-note">If the microphone never starts, check Settings, then General, then Keyboard: turn on <strong>Enable Dictation</strong> and add the '+LP_LNAME+' keyboard. If listening stalls in Hands-Free, tick <strong>Tap to speak</strong>. If it doesn\'t work from the Home Screen icon, use this page in a normal Safari tab.</p>';
+        }
+        var app=(location.pathname.match(/\/([^\/]+-practice)\//)||[])[1]||"";
+        if(app){ var root=location.pathname.slice(0,location.pathname.indexOf("/"+app+"/")).replace(/\/(android|windows|ipad)$/,"");
+          var links=["android","windows","ipad"].filter(function(d){ return d!==LP_DEV; }).map(function(d){ return '<a href="'+root+'/'+d+'/'+app+'/">'+{android:"Fold",windows:"Windows",ipad:"iPad"}[d]+' version</a>'; });
+          h+='<div class="asr-links">Other versions: '+links.join(" · ")+'</div>'; }
+        el.innerHTML=h;
+        var sel=document.getElementById("asr-mode"); if(sel) sel.onchange=function(){ try{ localStorage.setItem(ASR_MODE_KEY,sel.value); }catch(e){} renderAsrCard(); };
+        var dl=document.getElementById("asr-off-dl"); if(dl) dl.onclick=function(){ asrDownload(); };
+        var rm=document.getElementById("asr-off-rm"); if(rm) rm.onclick=function(){ window.OfflineASR.remove().then(function(){ ASR.ready=false; renderAsrCard(); }); };
+        var od=document.getElementById("asr-ondev-dl"); if(od) od.onclick=function(){ ondevCheckAndInstall(LP_LANG); };
+      }
+      function asrDownload(){
+        ASR.err=""; ASR.pct=0; renderAsrCard(); var lastPaint=0;
+        window.OfflineASR.download(function(f){ var p=Math.floor(f*100); if(p!==ASR.pct&&Date.now()-lastPaint>250){ ASR.pct=p; lastPaint=Date.now(); renderAsrCard(); } })
+          .then(function(){ ASR.pct=100; ASR.ready=true; mlog("offline Thai pack downloaded"); renderAsrCard(); window.OfflineASR.load().catch(function(){}); },
+                function(e){ ASR.pct=-1; ASR.err="Download stopped ("+((e&&e.message)||"error")+"). Check the connection and tap Download again; it picks up where it left off."; renderAsrCard(); });
+      }
+      setTimeout(renderAsrCard,0);
       var supportEl=$("speech-support");
       function showSupport(html){ if(supportEl){ supportEl.innerHTML=html; supportEl.classList.add("show"); } }
       if(!SR){
@@ -1672,8 +1817,8 @@ document.addEventListener('DOMContentLoaded',function(){var n=LP.name;
            silence or after one phrase, and a listener reused for the next phrase can come back deaf (the "stops hearing
            on the 2nd phrase" problem). So on Android: one phrase per run from the start, and a fresh listener for every
            new phrase. Elsewhere one shared listener is kept, and it switches to one-phrase runs after going deaf twice. */
-        android:/Android/i.test(navigator.userAgent||""),
-        single:/Android/i.test(navigator.userAgent||""),
+        android:(LP_DEV!=="windows"), /* fresh listener for every new phrase (Fold and iPad) */
+        single:(LP_DEV!=="windows"),
         deafCount:0,
         state:"idle", /* "idle" | "running" (started, onend not yet seen) */
         activeSink:null,
@@ -1731,8 +1876,11 @@ document.addEventListener('DOMContentLoaded',function(){var n=LP.name;
           }
           this.activeSink=sink;
           var r=this.rec;
-          try{ r.lang=lang||sink.pendingLang||"es-MX"; r.interimResults=true; r.maxAlternatives=3; r.continuous=!this.single; }catch(e){}
-          mlog("listening ("+(this.single?"one phrase":"continuous")+")");
+          var useLang=lang||sink.pendingLang||"es-MX", loc=ondevLocal(useLang);
+          try{ if("processLocally" in r) r.processLocally=!!loc; }catch(e){}
+          try{ r.lang=loc||useLang; r.interimResults=(LP_DEV!=="ipad"); r.maxAlternatives=3; r.continuous=!this.single; }catch(e){}
+          ASR.lastEngine=loc?"on-device":"online";
+          mlog("listening ("+(this.single?"one phrase":"continuous")+(loc?", on this device":", online")+")");
           sink.pendingLang=null;
           this.state="running";
           try{
@@ -1759,7 +1907,7 @@ document.addEventListener('DOMContentLoaded',function(){var n=LP.name;
         stop:function(){
           if(this.rec && this.state==="running"){ try{ this.rec.stop(); }catch(e){} }
         },
-        noteDeaf:function(){ this.deafCount++; mlog("no words back for 8 seconds: swapped in a fresh listener","fix"); if(this.deafCount>=2 && !this.freshEach){ this.single=true; this.freshEach=true; mlog("switched to one-phrase listening with a fresh listener per phrase (steadier on this device)","fix"); } },
+        noteDeaf:function(){ this.deafCount++; if(LP_DEV==="ipad" && this.deafCount>=2 && window.__hfTapSet && typeof hfActive!=="undefined" && hfActive && !hfTap.on){ window.__hfTapSet(true,true); mlog("switched Hands-Free to tap to speak (iPad)","fix"); } mlog("no words back for 8 seconds: swapped in a fresh listener","fix"); if(this.deafCount>=2 && !this.freshEach){ this.single=true; this.freshEach=true; mlog("switched to one-phrase listening with a fresh listener per phrase (steadier on this device)","fix"); } },
         reset:function(){
           /* Full voice-engine reset: throw the current recognizer
              instance away entirely so the next start() builds a
@@ -1902,6 +2050,7 @@ document.addEventListener('DOMContentLoaded',function(){var n=LP.name;
              state for the next try. */
           if(!recEnded) recEngine.stop();
           if(opts.onEnd) opts.onEnd();
+          if(errCode==="network"){ ASR.netFailAt=Date.now(); setTimeout(renderAsrCard,0); }
           if(errCode){ if(opts.onError) opts.onError(errCode); return; }
           if(finalText){ if(opts.onResult) opts.onResult(finalText, finalScore, finalConf); }
           else if(lastInterim){ if(opts.onResult) opts.onResult(lastInterim, target?scoreFn(lastInterim,target):50, 0); }
@@ -1977,7 +2126,7 @@ document.addEventListener('DOMContentLoaded',function(){var n=LP.name;
             else finish("network");
           }
           else if(code==="audio-capture") finish("error");
-          else if(code==="language-not-supported") finish("unsupported");
+          else if(code==="language-not-supported"){ if(ondevLocal(listenLang)){ ondevForget(listenLang); finish("network"); } else finish("unsupported"); }
           /* anything else: let onend decide */
         }
         function scheduleRestart(delay){
@@ -2604,7 +2753,28 @@ document.addEventListener('DOMContentLoaded',function(){var n=LP.name;
         $("hf-roman").textContent=item.ro||"";
         $("hf-english").textContent=item.en||"";
       }
+
+      /* Tap to speak (Hands-Free): wait for a tap before each answer. Turned on by the checkbox,
+         or automatically on iPad when Safari stops starting the mic on its own. */
+      var hfTap={ on:false };
+      try{ hfTap.on=localStorage.getItem(LP_KEY+".hfTap")==="1"; }catch(e){}
+      window.__hfTapSet=function(on, auto){ hfTap.on=!!on; try{ localStorage.setItem(LP_KEY+".hfTap", on?"1":"0"); }catch(e){} var cb=document.getElementById("hf-tap"); if(cb) cb.checked=!!on; if(auto){ var h=document.getElementById("hf-heard"); if(h) h.textContent="Safari stopped starting the mic on its own, so Tap to speak is now on: tap the big button when it's your turn."; } };
+      (function(){ var cb=document.getElementById("hf-tap"); if(cb){ cb.checked=hfTap.on; cb.addEventListener("change",function(){ window.__hfTapSet(cb.checked,false); }); } })();
+      function hfWaitTap(){
+        return new Promise(function(resolve){
+          var b=document.getElementById("btn-hf-tap"); if(!b){ resolve(true); return; }
+          b.hidden=false; try{ b.scrollIntoView({block:"nearest"}); }catch(e){}
+          hfSetStatus("Your turn: tap, then speak","is-listening");
+          var iv=setInterval(function(){ if(!hfActive){ fin(false); } },250);
+          function fin(ok){ clearInterval(iv); b.hidden=true; b.onclick=null; resolve(ok); }
+          b.onclick=function(){ fin(true); };
+        });
+      }
       function hfListenOnce(targetTh, lang){
+        if(!hfTap.on) return hfListenOnceInner(targetTh, lang);
+        return hfWaitTap().then(function(ok){ return ok?hfListenOnceInner(targetTh, lang):{error:"stopped"}; });
+      }
+      function hfListenOnceInner(targetTh, lang){
         return new Promise(function(resolve){
           var settled=false;
           var watchdog=null;
