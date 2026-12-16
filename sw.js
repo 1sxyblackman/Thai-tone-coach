@@ -1,5 +1,5 @@
 // Thai Tone Coach offline cache. Bump VERSION whenever the app files change.
-const VERSION = 'ttc-v10-1';
+const VERSION = 'ttc-v10-2';
 const FONTS = 'ttc-fonts';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png'];
 
@@ -9,7 +9,7 @@ self.addEventListener('install', e => {
 
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys()
-    .then(keys => Promise.all(keys.filter(k => k !== VERSION && k !== FONTS).map(k => caches.delete(k))))
+    .then(keys => Promise.all(keys.filter(k => k.startsWith('ttc-') && k !== VERSION && k !== FONTS).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 
@@ -17,6 +17,8 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
+  // Thai Practice and Spanish Practice live in their own folders with their own offline cache.
+  if (url.origin === location.origin && /\/(thai-practice|spanish-practice)\//.test(url.pathname)) return;
   // The page itself: try the network first so updates arrive, fall back to the saved copy offline.
   if (req.mode === 'navigate') {
     e.respondWith(fetch(req).then(res => {

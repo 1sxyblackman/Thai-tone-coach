@@ -1,5 +1,9 @@
-# Thai Tone Coach
+# Language practice apps
 
-Practice the five Thai tones with live pitch feedback from your microphone, listening drills, flashcards with spaced review, tone rules, numbers, the 44 consonants and travel phrases.
+Three installable, offline-capable practice apps:
 
-Open the site in Chrome on Android and choose **Add to home screen → Install** to use it like an app. It works offline after the first visit. Progress is saved on the device, never uploaded.
+- **Thai Tone Coach** (this folder's root): the five Thai tones with live pitch feedback, drills, flashcards and trip phrases.
+- **Thai Practice** (`thai-practice/`): phrases, conversation practice with word scoring, alphabet and numbers.
+- **Spanish Practice** (`spanish-practice/`): phrases, conversation practice with word scoring, verbs and numbers.
+
+Open any of them in Chrome on Android and choose **Install app** (or **Add to home screen**). Progress, settings and the optional "Your name" setting stay on the device and are never uploaded.
