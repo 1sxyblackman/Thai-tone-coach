@@ -59,9 +59,9 @@ option,optgroup{background:var(--paper);color:var(--ink)}
 </section>
 
 <style>
-.case{background:var(--case);border-radius:18px;padding:clamp(8px,2vw,20px);box-shadow:inset 0 3px 0 rgb(255 255 255/.14),0 10px 0 rgb(0 0 0/.22)}
-.kb{container-type:inline-size;max-width:800px;margin:auto}
-.row{display:flex}.k{flex:none;padding:.3cqw;height:6.5cqw}
+.case{background:var(--case);border-radius:18px;padding:clamp(8px,1.2vw,16px);box-shadow:inset 0 3px 0 rgb(255 255 255/.14),0 10px 0 rgb(0 0 0/.22)}
+main.wrap{max-width:1480px}.kb{container-type:inline-size;max-width:1400px;margin:auto}
+.row{display:flex}.k{flex:none;padding:.3cqw;height:max(4.6cqw,min(6.5cqw,(100vh - 545px)/5))}
 .cap{height:100%;background:var(--cap);color:var(--capink);border-radius:1cqw;border-bottom:.8cqw solid var(--f);display:grid;place-content:center;text-align:center;font:600 max(11px,2.3cqw)/1 Archivo,sans-serif;position:relative;overflow:hidden}
 .cap small{font-size:max(8px,1.5cqw);font-weight:600;white-space:nowrap}
 .cap u{position:absolute;bottom:7%;left:35%;width:30%;height:.4cqw;background:var(--capink)}
@@ -69,18 +69,19 @@ option,optgroup{background:var(--paper);color:var(--ink)}
 .k.go .cap{background:var(--go);border-color:#b98a00;box-shadow:0 0 0 .5cqw #fff}
 .k.hit .cap{background:#7fd6f5;transform:translateY(.4cqw)}
 .k.miss .cap{background:#ff7a5c;transform:translateY(.4cqw)}
-.low{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr) minmax(0,150px);gap:14px;align-items:center;max-width:800px;margin:12px auto 0}
-.low svg{width:100%;display:block}
+.low{display:grid;grid-template-columns:minmax(0,29%) minmax(0,1fr) minmax(0,29%);gap:14px;align-items:center;margin:10px auto 0}
+.low svg{width:100%;max-width:280px;display:block;overflow:visible}#hr{justify-self:end}
 .say{text-align:center;min-height:76px;display:grid;place-content:center}
 #s1{font-size:clamp(18px,2.6vw,24px);font-weight:700;line-height:1.2}#s2{color:var(--soft);font-size:15px;margin-top:4px}
-.fing{fill:var(--c);opacity:.55}.fing.on{fill:var(--go);opacity:1;stroke:#fff;stroke-width:3}.palm{fill:#5d8ba0}
-@media(max-width:620px){.low{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 40px;padding-inline:12px}.say{grid-column:1/-1;grid-row:1}}
+.fing{transition:transform .1s}.fing rect{fill:#4f7c91;stroke:#0e4259;stroke-width:2}.fing ellipse{fill:var(--c)}.fing text{display:none;font:700 19px Archivo,sans-serif;fill:#14242c;text-anchor:middle}
+.fing.on{transform:translateY(-9px)}.fing.on rect{fill:var(--go);stroke:#fff;stroke-width:4}.fing.on ellipse{display:none}.fing.on text{display:block}.palm{fill:#4f7c91}
+@media(max-width:620px){.low{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 24px;padding-inline:6px}.say{grid-column:1/-1;grid-row:1}}
 .tools{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;padding-top:22px;font-size:15px;color:var(--soft)}
 .tools label{display:flex;gap:8px;align-items:center;min-height:44px;color:var(--on)}.tools input{width:20px;height:20px;accent-color:var(--go)}
 </style>
 <section class="case">
   <div class="kb" id="kb" aria-hidden="true"></div>
-  <div class="low"><svg id="hl" viewBox="0 0 150 100" aria-hidden="true"></svg><div class="say" aria-live="polite"><div id="s1"></div><div id="s2"></div></div><svg id="hr" viewBox="0 0 150 100" aria-hidden="true"></svg></div>
+  <div class="low"><svg id="hl" viewBox="0 0 180 130" aria-hidden="true"></svg><div class="say" aria-live="polite"><div id="s1"></div><div id="s2"></div></div><svg id="hr" viewBox="0 0 180 130" aria-hidden="true"></svg></div>
 </section>
 <div class="tools"><label><input type="checkbox" id="snd">Sound on a miss</label><span>Esc restarts the round. Needs a physical keyboard, US QWERTY layout.</span></div>
 </main>
@@ -88,7 +89,7 @@ option,optgroup{background:var(--paper);color:var(--ink)}
 <style>
 .prog{background:var(--paper);color:var(--ink);margin-top:28px}
 .prog .wrap{padding-block:36px 44px}.prog p{color:var(--dim);max-width:68ch;margin:8px 0 18px}
-.prog .kb{margin:0 auto 36px}.prog .cap{background:linear-gradient(to top,var(--go) var(--h),var(--fill,#e9eef0) var(--h));border-bottom-width:0;border:1px solid var(--line);font-size:max(11px,2cqw);line-height:1.15}
+.prog .kb{max-width:800px;margin:0 auto 36px}.prog .cap{background:linear-gradient(to top,var(--go) var(--h),var(--fill,#e9eef0) var(--h));border-bottom-width:0;border:1px solid var(--line);font-size:max(11px,2cqw);line-height:1.15}
 .prog .k{height:8.5cqw}.prog .cap small{font-size:max(10px,1.8cqw)}
 #less{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-bottom:36px}
 #less button{border-color:var(--line);text-align:left;display:flex;justify-content:space-between;gap:8px;align-items:center}
@@ -131,9 +132,9 @@ const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 const face=k=>/^Key/.test(k.code)?`<span>${k.b}</span>`:k.b?`<span>${esc(k.b)}<br>${esc(k.a)}</span>`:`<small>${k.a}</small>`;
 $('kb').innerHTML=ROWS.map((r,y)=>`<div class="row">${y===4?'<div style="width:25%"></div>':''}${r.map(([c])=>{const k=K[c];return `<div class="k" data-k="${c}" style="width:${k.w/.15}%;--f:var(--${F[k.f][0]})"><div class="cap">${face(k)}${c==='KeyF'||c==='KeyJ'?'<u></u>':''}</div></div>`}).join('')}</div>`).join('');
 const el={};document.querySelectorAll('#kb .k').forEach(e=>el[e.dataset.k]=e);
-const hand=(svg,ids,flip)=>{const hs=[46,64,72,62];let s='';
-  ids.forEach((id,i)=>{const x=flip?124-i*24:6+i*24;s+=`<rect class="fing" data-f="${id}" style="--c:var(--${F[id][0]})" x="${x}" y="${78-hs[i]}" width="20" height="${hs[i]}" rx="10"/>`});
-  s+=`<rect class="palm" x="${flip?52:6}" y="66" width="92" height="34" rx="12"/><rect class="fing" data-f="th" style="--c:var(--t)" x="${flip?14:92}" y="74" width="44" height="18" rx="9" transform="rotate(${flip?24:-24} ${flip?36:114} 83)"/>`;$(svg).innerHTML=s};
+const hand=(svg,ids,flip)=>{const X=(x,w)=>flip?180-x-w:x;let s='';
+  ids.forEach((id,i)=>{const h=[54,76,86,74][i],x=X(6+i*28,25),y=98-h;s+=`<g class="fing" data-f="${id}" style="--c:var(--${F[id][0]})"><rect x="${x}" y="${y}" width="25" height="${h}" rx="12.5"/><ellipse cx="${x+12.5}" cy="${y+12}" rx="7" ry="8"/><text x="${x+12.5}" y="${y+22}"></text></g>`});
+  s+=`<rect class="palm" x="${X(6,109)}" y="84" width="109" height="44" rx="16"/><g class="fing" data-f="th" style="--c:var(--t)"><rect x="${X(102,62)}" y="93" width="62" height="24" rx="12" transform="rotate(${flip?26:-26} ${flip?68:112} 105)"/></g>`;$(svg).innerHTML=s};
 hand('hl',['lp','lr','lm','li'],0);hand('hr',['rp','rr','rm','ri'],1);
 
 const WORDS='a as ad add ask all fall fad sad dad lad lass salad flask alas half hall hash gas glad glass flag flash shall dash gash sash had has hag lag jag saga lake seed feed desk sled idea like life file field slide shield silk kiss dish fish skill hill ideal lead leaf jail said hide side less self rule fire ride hurry true rush user hero hare sure rare fur guide dust stay try yet they that this the light right title tight still stuff yard style study salt sugar grey twist wood slow follow would how work show word owl wish wide water window two low quit quiet quick quote pull paper people help open pilot equal square happy group voice move have over give live ever home some time made more make them more name moon number brown bring been both bank north not now noon being boat about table because back city crew course coffee chart child music check cable next text extra exact box fix six mix taxi expect zero size zone lazy prize amaze freeze puzzle dozen jazz maze great world place year good first never after think where every start under point small large story river ocean travel family market garden silver simple steady strong bright morning evening kitchen harbor engine signal machine captain weather station message journey'.split(' ');
@@ -188,10 +189,11 @@ function start(editOwn){
   aim()}
 const say=(a,b)=>{$('s1').textContent=a;$('s2').textContent=b};
 const clr=(...c)=>c.forEach(x=>document.querySelectorAll('#kb .'+x).forEach(e=>e.classList.remove(x)));
-function fingers(ids){document.querySelectorAll('.fing').forEach(e=>e.classList.toggle('on',ids.includes(e.dataset.f)))}
+function fingers(ids,tips=[]){document.querySelectorAll('.fing').forEach(e=>{const i=ids.indexOf(e.dataset.f),t=e.querySelector('text');e.classList.toggle('on',i>=0);if(t)t.textContent=i<0?'':tips[i]||''})}
+const tip=k=>k.b?/^Key/.test(k.code)?k.b:k.a:'';
 const live=()=>R&&!R.over&&!R.edit&&!R.free&&R.pos<R.text.length;
-function light(){if(!live())return;R.lit=true;const h=CH[R.text[R.pos]],k=K[h.code],ids=[k.f];el[h.code].classList.add('go');
-  if(h.shift){const left=k.f[0]==='l',s=left?'ShiftRight':'ShiftLeft';el[s].classList.add('go');ids.push(left?'rp':'lp')}fingers(ids)}
+function light(){if(!live())return;R.lit=true;const h=CH[R.text[R.pos]],k=K[h.code],ids=[k.f],tips=[h.shift&&!/^Key/.test(k.code)?k.b:tip(k)];el[h.code].classList.add('go');
+  if(h.shift){const left=k.f[0]==='l',s=left?'ShiftRight':'ShiftLeft';el[s].classList.add('go');ids.push(left?'rp':'lp');tips.push('\u21e7')}fingers(ids,tips)}
 function aim(){clearTimeout(timer);clr('go');fingers([]);
   const sp=$('text').children;for(let i=Math.max(0,R.pos-1);i<=R.pos&&i<sp.length;i++)sp[i].className=i<R.pos?(R.bad.has(i)?'d x':'d'):live()?'c':'';
   if(!live())return;R.lit=false;R.missed=false;
@@ -217,7 +219,7 @@ addEventListener('keydown',e=>{
   if(R.over){if(e.key==='Enter'){e.preventDefault();$('nextB').click()}return}
   if(R.edit)return;
   const k=K[e.code];
-  if(R.free){if(!k||e.code==='Tab')return;e.preventDefault();if(e.repeat)return;flash(e.code,'hit');fingers([k.f]);$('big').textContent=e.key===' '?'Space':e.key;say(`You pressed ${e.key===' '?'Space':/^Key/.test(e.code)?k.b:e.key}`,'Use your '+F[k.f][1]+'.');return}
+  if(R.free){if(!k||e.code==='Tab')return;e.preventDefault();if(e.repeat)return;flash(e.code,'hit');fingers([k.f],[tip(k)]);$('big').textContent=e.key===' '?'Space':e.key;say(`You pressed ${e.key===' '?'Space':/^Key/.test(e.code)?k.b:e.key}`,'Use your '+F[k.f][1]+'.');return}
   if(e.key.length!==1){flash(e.code,'hit');if(e.key==='Backspace'){e.preventDefault();say('No need to go back','Just press the right key to carry on.')}return}
   e.preventDefault();if(e.repeat||!live())return;
   const now=performance.now(),want=R.text[R.pos];
