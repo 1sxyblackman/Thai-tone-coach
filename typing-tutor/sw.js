@@ -1,6 +1,6 @@
 // typing-tutor offline cache. Bump N whenever the app files change.
 const PREFIX = 'typing-tutor-';
-const VERSION = PREFIX + '3';
+const VERSION = PREFIX + '4';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './fonts/archivo.woff2', './fonts/courier-prime-400.woff2', './fonts/courier-prime-700.woff2'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith(PREFIX) && k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
