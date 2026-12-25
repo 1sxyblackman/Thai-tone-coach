@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Eyes-up typing tutor</title>
-<meta name="claude:search" content="A touch typing tutor with a live on-screen keyboard. It lights the next key and finger, shows every key you press with see-through hands that reach from the home row, and says which way to move after a miss so you never look down. Lessons go from F and J to full sentences, with guide levels that fade out and a key confidence map. Styled like a blue portable typewriter with paper. Also: typing practice, keyboard trainer, learn to type.">
+<meta name="claude:search" content="A touch typing tutor with a live on-screen keyboard. It lights the next key and finger, shows every key you press with see-through hands that reach from the home row, and says which way to move after a miss so you never look down. A Find the Letter drill quizzes you on blank keys. Lessons go from F and J to full sentences, with guide levels that fade out and a key confidence map. Styled like a blue portable typewriter with paper. Also: typing practice, keyboard trainer, learn to type.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#165a78">
@@ -53,7 +53,7 @@ option,optgroup{background:var(--paper);color:var(--ink)}
   <div class="seg" id="guide" role="group" aria-label="How much help the keyboard gives"></div>
 </div>
 <section id="paper" tabindex="0" aria-label="Typing area">
-  <div class="meta"><span id="lname"></span><span>Accuracy <b id="acc">–</b></span><span>Words a minute <b id="wpm">–</b></span></div>
+  <div class="meta"><span id="lname"></span><span>Accuracy <b id="acc">–</b></span><span id="wbox">Words a minute <b id="wpm">–</b></span></div>
   <div id="ownbox" hidden><label for="own">Paste anything you'd like to practise on</label><textarea id="own"></textarea><div class="acts"><button class="main" id="ownGo">Start typing it</button></div></div>
   <div id="text"></div><div id="big" hidden></div>
   <div id="done" hidden><h2 id="dh"></h2><p id="dp"></p><div class="acts"><button class="main" id="nextB"></button><button id="againB">Repeat this lesson</button></div></div>
@@ -66,7 +66,8 @@ main.wrap{max-width:1480px}.kb{container-type:inline-size;max-width:1400px;margi
 .cap{height:100%;background:var(--cap);color:var(--capink);border-radius:1cqw;border-bottom:.8cqw solid var(--f);display:grid;place-content:center;text-align:center;font:600 max(10px,min(2.3cqw,var(--rh)*.3))/1 Archivo,sans-serif;position:relative;overflow:hidden}
 .cap small{font-size:max(8px,1.5cqw);font-weight:600;white-space:nowrap}
 .cap u{position:absolute;bottom:7%;left:35%;width:30%;height:.4cqw;background:var(--capink)}
-.blank .cap span,.blank .cap small{visibility:hidden}
+.blank .cap span,.blank .cap small{visibility:hidden}.blank .show .cap span{visibility:visible}
+.k.know .cap{background:#9fdcf3}.k.weak .cap{background:#ff9f88}
 .k.go .cap{background:var(--go);border-color:#b98a00;box-shadow:0 0 0 .5cqw #fff}
 .k.hit .cap{background:#7fd6f5;transform:translateY(.4cqw)}
 .k.miss .cap{background:#ff7a5c;transform:translateY(.4cqw)}
@@ -173,10 +174,10 @@ const LES=[['Home row',[P('F and J','fj'),P('D and K','dk'),P('S and L','sl'),P(
  ['Top row',[P('E and I','ei'),P('R and U','ru'),P('T and Y','ty'),P('W and O','wo'),P('Q and P','qp')]],
  ['Bottom row',[P('V and M','vm'),P('B and N','bn'),P('C and comma','c,'),P('X and period','x.'),P('Z and slash','z/')]],
  ['Put it together',[{n:'Common words',t:'words'},{n:'Capitals',t:'caps'},{n:'Numbers',t:'nums'},{n:'Sentences',t:'sent'}]],
- ['Your practice',[{n:'My weakest keys',t:'weak'},{n:'My own text',t:'own'},{n:'Explore the keys',t:'free'}]]];
+ ['Your practice',[{n:'My weakest keys',t:'weak'},{n:'My own text',t:'own'},{n:'Explore the keys',t:'free'},{n:'Find the Letter',t:'find'}]]];
 const ALL=LES.flatMap(g=>g[1]);{let seen='';ALL.forEach((l,i)=>{l.i=i;if(l.k){seen+=l.k;l.all=seen}})}
 const GUIDES=[['Next key lit','full'],['Lights if stuck','nudge'],['Blank keys','blank']];
-const fresh=()=>({les:0,guide:0,snd:false,hands:true,keys:{},best:{},hist:[],own:'',ownAt:0});
+const fresh=()=>({les:0,guide:0,snd:false,hands:true,find:{g:0,seen:-1,k:{},log:{}},keys:{},best:{},hist:[],own:'',ownAt:0});
 let S=fresh(),R=null,timer=0;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 const rnd=n=>Math.floor(Math.random()*n),any=a=>a[rnd(a.length)];
@@ -202,22 +203,22 @@ function chunks(){const t=S.own.replace(/[\u2018\u2019]/g,"'").replace(/[\u201c\
   const o=[];let s='';for(const w of t.split(' ')){if(!w)continue;if(s&&(s+' '+w).length>130){o.push(s);s=w}else s=s?s+' '+w:w}if(s)o.push(s);return o}
 
 function start(editOwn){
-  clearTimeout(timer);const l=ALL[S.les];
-  R={l,text:'',pos:0,bad:new Set,ms:0,last:0,lit:false,missed:false,over:false,free:l.t==='free'};
+  clearTimeout(timer);if(R)clearTimeout(R.tap);clr('show','know','weak');const l=ALL[S.les];
+  R={l,text:'',pos:0,bad:new Set,ms:0,last:0,lit:false,missed:false,over:false,free:l.t==='free',find:l.t==='find'};
   const box=l.t==='own'&&(editOwn||!chunks().length);
   R.edit=box;if(!box)R.text=make(l);
-  $('ownbox').hidden=!box;$('text').hidden=box||R.free;$('big').hidden=!R.free;$('done').hidden=true;$('big').textContent='';
+  $('ownbox').hidden=!box;$('text').hidden=box||R.free||R.find;$('big').hidden=!R.free&&!R.find;$('wbox').hidden=R.find;$('done').hidden=true;$('big').textContent='';
   if(box)$('own').value=S.own;
-  $('lname').textContent=l.n+(l.t==='own'&&!box?`, part ${S.ownAt%chunks().length+1} of ${chunks().length}`:'');
+  $('lname').textContent=l.n+(R.find?S.find.g<GR.length?`, group ${S.find.g+1} of ${GR.length}`:', all 26 letters':'')+(l.t==='own'&&!box?`, part ${S.ownAt%chunks().length+1} of ${chunks().length}`:'');
   $('text').innerHTML=[...R.text].map(c=>`<span>${esc(c)}</span>`).join('');
   controls();stats();
   if(R.free)say('Press any key','It lights up here with the finger that owns it.');
   else if(box)say('Add your text above','');
   else say('Rest your index fingers on F and J','Feel for the raised bumps, then look up and start typing.');
-  aim()}
+  aim();if(R.find)findStart()}
 const say=(a,b)=>{$('s1').textContent=a;$('s2').textContent=b};
 const clr=(...c)=>c.forEach(x=>document.querySelectorAll('#kb .'+x).forEach(e=>e.classList.remove(x)));
-const live=()=>R&&!R.over&&!R.edit&&!R.free&&R.pos<R.text.length;
+const live=()=>R&&!R.over&&!R.edit&&!R.free&&!R.find&&R.pos<R.text.length;
 function light(){if(!live())return;R.lit=true;const h=CH[R.text[R.pos]],k=K[h.code];el[h.code].classList.add('go');
   if(h.shift)el[k.f[0]==='l'?'ShiftRight':'ShiftLeft'].classList.add('go');
   clearTimeout(R.tap);fingers(reach(h.code,h.shift))}
@@ -239,6 +240,48 @@ function route(p,ch){const h=CH[ch],t=K[h.code];
 let ac;function beep(){if(!S.snd)return;try{ac??=new AudioContext;const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=170;g.gain.setValueAtTime(.15,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.16);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+.16)}catch{}}
 function flash(code,c){const e=el[code];if(!e)return;clearTimeout(e.t);e.classList.remove('hit','miss');e.classList.add(c);e.t=setTimeout(()=>e.classList.remove(c),c==='miss'?700:260)}
 
+// Find the Letter: recall drill on a blank keyboard. Letters are listed top row, home row, bottom row.
+const GR=['RFV','UJM','EDC','IK','WSX','OLP','QAZ','TGB','YHN'],AZ=GR.join('');
+const FAST=2000,known=c=>{const a=S.find.k[c]||[];return a.length>2&&a.slice(-3).every(t=>t&&t<=FAST)},nKnown=()=>[...AZ].filter(known).length;
+const today=()=>{const d=new Date;return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const pts=c=>(S.find.k[c]||[]).slice(-3).reduce((n,t)=>n+(t?t<=FAST?2:1:0),0);
+function mix(a){a=[...a];for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}
+  for(let i=1;i<a.length;i++)if(a[i]===a[i-1]){const j=a.findIndex((c,n)=>c!==a[i]&&a[n-1]!==a[i]&&a[n+1]!==a[i]);if(j>=0)[a[i],a[j]]=[a[j],a[i]]}return a}
+function findPlan(){const g=S.find.g;if(g>=GR.length)return mix(AZ);
+  const now=[...GR[g]],old=[...GR.slice(0,g).join('')].sort((a,b)=>pts(a)-pts(b)||Math.random()-.5),o=[];
+  for(const c of now)for(let i=0;i<(g?4:6);i++)o.push(c);
+  if(old.length)for(let i=0;i<9;i++)o.push(i<4?old[i%Math.min(3,old.length)]:any(old));return mix(o)}
+function findStart(){const g=S.find.g;R.plan=findPlan();R.right=0;R.asked=0;
+  if(g>=GR.length||S.find.seen>=g){ask();return}
+  R.study=true;$('big').textContent=[...GR[g]].join(' ');
+  const row=['','top row','home row','bottom row'],fs=[...new Set([...GR[g]].map(c=>F[K['Key'+c].f][1]))];
+  [...GR[g]].forEach(c=>el['Key'+c].classList.add('go','show'));
+  say(fs.length>1?'Right ring finger: O and L. Little finger: P':fs[0].replace(/^./,x=>x.toUpperCase()),[...GR[g]].map(c=>`${c} ${row[K['Key'+c].y]}`).join(', ')+'. Try them, then press Space to start.')}
+function ask(){clr('go','show');clearTimeout(timer);R.study=false;R.failed=false;R.cur=R.plan[R.pos];$('big').textContent=R.cur;R.t0=performance.now();
+  if(!R.pos)say(`Press ${R.cur}`,'Keys are blank. Take your best guess without looking down.');
+  timer=setTimeout(()=>{missed();say(`${R.cur} is here`,`Press it with your ${F[K['Key'+R.cur].f][1]}. It will come back shortly.`)},5000)}
+function note(v){const c=R.cur,a=S.find.k[c]??=[];a.push(v);if(a.length>8)a.shift();const b=S.keys[c.toLowerCase()]??=[];b.push(v?1:0);if(b.length>20)b.shift();R.asked++;if(v)R.right++;$('acc').textContent=Math.round(R.right/R.asked*100)+'%'}
+function missed(){if(!R.failed){R.failed=true;note(0);if(R.plan.length<34){let p=R.pos+3;while(p<R.plan.length&&(R.plan[p-1]===R.cur||R.plan[p]===R.cur))p++;if(p<=R.plan.length&&R.plan[p-1]!==R.cur)R.plan.splice(p,0,R.cur)}}
+  clearTimeout(timer);clearTimeout(R.tap);el['Key'+R.cur].classList.add('go','show');fingers(reach('Key'+R.cur))}
+function findKey(e,k){if(!k||e.code==='Tab')return;e.preventDefault();if(e.repeat)return;
+  const back=()=>{const me=R;clearTimeout(R.tap);fingers(reach(e.code),1);R.tap=setTimeout(()=>{if(R===me)fingers()},220)};
+  if(R.study){if(e.code==='Space'){S.find.seen=S.find.g;save();fingers();ask()}else{flash(e.code,'hit');back()}return}
+  if(e.key.length!==1)return;
+  if(e.code==='Key'+R.cur){const ms=Math.round(performance.now()-R.t0),was=R.cur;flash(e.code,'hit');
+    if(!R.failed){note(ms);say(`${was}: right`,ms<=FAST?`${(ms/1000).toFixed(1)} seconds.`:`${(ms/1000).toFixed(1)} seconds. Aim for under 2.`)}else say(`${was}: that's the one`,'Remember that reach. It will come back shortly.');
+    R.pos++;if(R.pos>=R.plan.length)findEnd();else{ask();back()}
+  }else{flash(e.code,'miss');beep();missed();say(`You pressed ${nm(k.a)}`,route(k,R.cur.toLowerCase()))}}
+function findEnd(){clearTimeout(timer);R.over=true;clr('go','show');fingers();
+  const f=S.find,g=f.g,all=g>=GR.length,acc=Math.round(R.right/R.asked*100),n=nKnown(),d=today(),prev=Object.keys(f.log).filter(x=>x<d).sort().at(-1);
+  let up=false;if(!all&&acc>=80&&[...GR[g]].every(known)){f.g++;up=true}
+  f.log[d]=n;Object.keys(f.log).sort().slice(0,-60).forEach(x=>delete f.log[x]);
+  const seen=[...GR.slice(0,g+1).join('')],bad=seen.filter(c=>!known(c)).sort((a,b)=>pts(a)-pts(b));
+  $('dh').textContent=all?`${R.right} of ${R.asked} found first time`:up?(f.g<GR.length?`You know ${[...GR[g]].join(', ')}. Next letters unlocked`:'All the letters unlocked'):`${acc}% found first time`;
+  $('dp').textContent=`You know ${n} of 26 letters${prev?`, compared with ${f.log[prev]} on ${new Date(prev+'T12:00').toLocaleDateString('en-US',{month:'short',day:'numeric'})}`:''}. `+(bad.length?`Still to work on: ${bad.slice(0,6).join(', ')}.`:all?'Every letter found in under 2 seconds.':'');
+  $('big').hidden=true;$('done').hidden=false;$('againB').hidden=true;$('nextB').textContent=(up&&f.g<GR.length?'Learn '+[...GR[f.g]].join(' '):up?'Try all 26':'Go again')+' (Enter)';next=()=>start();
+  $('hands').style.display='none';seen.forEach(c=>el['Key'+c].classList.add('show',known(c)?'know':'weak'));
+  say('Your letter map','Blue: right three times running, under 2 seconds. Red: needs more practice.');save();progress()}
+
 addEventListener('keydown',e=>{
   if(e.target.closest?.('button,select,textarea,input'))return;
   if(e.ctrlKey||e.metaKey||e.altKey||!R)return;
@@ -246,6 +289,7 @@ addEventListener('keydown',e=>{
   if(R.over){if(e.key==='Enter'){e.preventDefault();$('nextB').click()}return}
   if(R.edit)return;
   const k=K[e.code];
+  if(R.find){findKey(e,k);return}
   if(R.free){if(!k||e.code==='Tab')return;e.preventDefault();if(e.repeat)return;flash(e.code,'hit');fingers(reach(e.code,e.shiftKey&&k.b));$('big').textContent=e.key===' '?'Space':e.key;say(`You pressed ${e.key===' '?'Space':/^Key/.test(e.code)?k.b:e.key}`,(k.f==='th'?'Use ':'Use your ')+F[k.f][1]+'.');return}
   if(e.key.length!==1){flash(e.code,'hit');if(e.key==='Backspace'){e.preventDefault();say('No need to go back','Just press the right key to carry on.')}return}
   e.preventDefault();if(e.repeat||!live())return;
@@ -270,7 +314,7 @@ function finish(){
   const good=acc>=95;let label,tip;
   if(R.l.t==='own'){S.ownAt++;label='Next part';next=()=>start();tip=''}
   else if(good&&S.guide<2){label=S.guide?'Repeat with blank keys':'Repeat with the light off';tip='You have the pattern. Now prove it with less help.';next=()=>{S.guide++;start()}}
-  else if(good){const j=id<ALL.length-4?id+1:id;label=j===id?'Go again':'Next lesson: '+ALL[j].n;tip='You found these from memory.';next=()=>{if(j!==id&&ALL[j].k)S.guide=0;S.les=j;start()}}
+  else if(good){const j=id<ALL.findIndex(l=>l.t==='sent')?id+1:id;label=j===id?'Go again':'Next lesson: '+ALL[j].n;tip='You found these from memory.';next=()=>{if(j!==id&&ALL[j].k)S.guide=0;S.les=j;start()}}
   else{label='Try it again';tip='Slow down until 95% feels easy. Speed follows accuracy.';next=()=>start()}
   $('text').hidden=true;$('done').hidden=false;$('dh').textContent=`${acc}% accurate at ${wpm} words a minute`;
   $('dp').textContent=(top.length?`Missed most: ${top.join('  ')}. `:'No misses. ')+tip;$('nextB').textContent=label+' (Enter)';
@@ -279,17 +323,17 @@ function finish(){
   say('Round done','');clearTimeout(R.tap);fingers();save();progress()}
 
 function controls(){
-  $('pick').value=S.les;$('kb').classList.toggle('blank',S.guide===2&&!R.free);$('snd').checked=S.snd;$('hnd').checked=S.hands;$('hands').style.display=S.hands?'':'none';
+  $('pick').value=S.les;$('kb').classList.toggle('blank',R.find||S.guide===2&&!R.free);$('guide').hidden=R.find;$('snd').checked=S.snd;$('hnd').checked=S.hands;$('hands').style.display=S.hands?'':'none';
   $('guide').innerHTML=GUIDES.map((g,i)=>`<button data-g="${i}" aria-pressed="${i===S.guide}">${g[0]}</button>`).join('');
   document.querySelectorAll('#less button').forEach(b=>b.setAttribute('aria-current',+b.dataset.l===S.les))}
 function progress(){
   $('map').innerHTML=ROWS.slice(1,4).map((r,y)=>`<div class="row"><div style="width:${[4,8,14][y]}%"></div>${r.filter(([c,,b])=>b&&!/Brack|slash/.test(c)).map(([c,a,b])=>{const s=score(a);return `<div class="k" style="width:8%"><div class="cap" style="--h:${s??0}%"><span>${/^Key/.test(c)?b:esc(a)}<br><small>${s??'–'}</small></span></div></div>`}).join('')}</div>`).join('');
-  $('less').innerHTML=ALL.filter(l=>l.t!=='free').map(l=>{const b=S.best[l.i];return `<button data-l="${l.i}" class="${b>=95?'good':''}">${l.n}<i>${b?b+'%':''}</i></button>`}).join('');
+  $('less').innerHTML=ALL.filter(l=>l.t!=='free').sort((a,b)=>(b.t==='find')-(a.t==='find')).map(l=>{if(l.t==='find'){const n=nKnown();return `<button data-l="${l.i}" class="${n===26?'good':''}">${l.n}<i>${n?n+'/26':''}</i></button>`}const b=S.best[l.i];return `<button data-l="${l.i}" class="${b>=95?'good':''}">${l.n}<i>${b?b+'%':''}</i></button>`}).join('');
   const m=Math.max(20,...S.hist.map(h=>h[0]));
   $('hnote').textContent=S.hist.length?'Words a minute for your last 24 rounds, newest on the right.':'Finish a round and your words a minute will show here.';
   $('hist').hidden=!S.hist.length;$('hist').innerHTML=S.hist.map(h=>`<div title="${h[0]} words a minute, ${h[1]}% accurate">${h[0]}<span style="height:${h[0]/m*85}%"></span></div>`).join('')}
 const go=()=>{save();start();R.edit?$('own').focus():$('paper').focus({preventScroll:true})};
-$('pick').innerHTML=LES.map(g=>`<optgroup label="${g[0]}">${g[1].map(l=>`<option value="${l.i}">${l.n}</option>`).join('')}</optgroup>`).join('');
+$('pick').innerHTML=[['Learn the letters',ALL.filter(l=>l.t==='find')],...LES].map(g=>`<optgroup label="${g[0]}">${g[1].filter(l=>l.t!=='find'||g[0][0]==='L').map(l=>`<option value="${l.i}">${l.n}</option>`).join('')}</optgroup>`).join('');
 $('pick').onchange=e=>{S.les=+e.target.value;go()};
 $('guide').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.guide=+b.dataset.g;go()};
 $('less').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.les=+b.dataset.l;go();scrollTo({top:0})};
@@ -301,8 +345,8 @@ $('hnd').onchange=e=>{S.hands=e.target.checked;controls();save();$('paper').focu
 $('snd').onchange=e=>{S.snd=e.target.checked;save();$('paper').focus({preventScroll:true})};
 let arm=0;$('reset').onclick=e=>{const b=e.target;if(!arm){arm=1;b.textContent='Press again to clear everything';setTimeout(()=>{arm=0;b.textContent='Clear my progress'},4000);return}
   S={...fresh(),own:S.own,guide:S.guide,les:S.les,snd:S.snd,hands:S.hands};arm=0;b.textContent='Clear my progress';save();progress();start()};
-addEventListener('blur',()=>{if(R)R.last=0;if(live()){clearTimeout(timer);say('Click the paper to keep typing','The page has lost your keyboard.')}});
-addEventListener('focus',()=>{if(live()){say('Ready','Index fingers on F and J, eyes up here.');if(S.guide&&!R.lit){clearTimeout(timer);timer=setTimeout(light,S.guide===1?2000:3500)}}});
+addEventListener('blur',()=>{if(R)R.last=0;if(R?.find&&!R.over&&!R.study){clearTimeout(timer);say('Click the paper to keep going','The page has lost your keyboard.')}if(live()){clearTimeout(timer);say('Click the paper to keep typing','The page has lost your keyboard.')}});
+addEventListener('focus',()=>{if(R?.find&&!R.over&&!R.study&&!R.failed)ask();if(live()){say('Ready','Index fingers on F and J, eyes up here.');if(S.guide&&!R.lit){clearTimeout(timer);timer=setTimeout(light,S.guide===1?2000:3500)}}});
 const boot=d=>{try{Object.assign(S,JSON.parse(localStorage.getItem(KEY))||{})}catch{}if(d?.S)Object.assign(S,d.S);if(!ALL[S.les])S.les=0;progress();start();
   if(document.hasFocus())$('paper').focus({preventScroll:true});else if(live())say('Click the paper, then start typing','Rest your index fingers on the F and J bumps.')};
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({S}));hot?.ready?hot.ready(boot):boot(hot?.data);
