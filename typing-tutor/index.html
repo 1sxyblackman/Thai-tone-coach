@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Eyes-up typing tutor</title>
-<meta name="claude:search" content="A touch typing tutor with a live on-screen keyboard. It lights the next key and finger, shows every key you press, and says which way to move after a miss so you never look down. Lessons go from F and J to full sentences, with guide levels that fade out and a key confidence map. Styled like a blue portable typewriter with paper. Also: typing practice, keyboard trainer, learn to type.">
+<meta name="claude:search" content="A touch typing tutor with a live on-screen keyboard. It lights the next key and finger, shows every key you press with see-through hands that reach from the home row, and says which way to move after a miss so you never look down. Lessons go from F and J to full sentences, with guide levels that fade out and a key confidence map. Styled like a blue portable typewriter with paper. Also: typing practice, keyboard trainer, learn to type.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#165a78">
@@ -70,38 +70,25 @@ main.wrap{max-width:1480px}.kb{container-type:inline-size;max-width:1400px;margi
 .k.go .cap{background:var(--go);border-color:#b98a00;box-shadow:0 0 0 .5cqw #fff}
 .k.hit .cap{background:#7fd6f5;transform:translateY(.4cqw)}
 .k.miss .cap{background:#ff7a5c;transform:translateY(.4cqw)}
-.board{container-type:inline-size;max-width:1400px;margin:auto}
-.board>*{--rh:max(4.6cqw,min(6.5cqw,(100vh - 353px - min(303px,31.4cqw))/5))}
-.low{position:relative;display:flex;justify-content:space-between;margin-top:10px}
-.low svg{width:min(420px,43.5%);display:block;overflow:visible}
-.low .say{position:absolute;top:0;left:50%;width:44%;transform:translateX(-50%)}
-@media(min-width:1200px){.board>*{--rh:max(4.6cqw,min(6.5cqw,(100vh - 670px)/4))}.low{margin-top:calc(14px - var(--rh))}.low .say{top:calc(var(--rh) + 22px)}}
-.say{text-align:center;min-height:76px;display:grid;place-content:center}
-#s1{font-size:clamp(18px,2.6vw,24px);font-weight:700;line-height:1.2}#s2{color:var(--soft);font-size:15px;margin-top:4px}
-.fing{transform-box:fill-box;transform-origin:50% 100%;transition:transform .14s cubic-bezier(.22,1,.36,1)}
-.fing rect{fill:url(#g-skin);stroke:#0e4259;stroke-width:2}.fing .shadow{fill:#000;stroke:none;opacity:.28;transition:transform .14s,opacity .14s}
-.fing .pad{stroke:rgb(255 255 255/.35)}.fing .nail{fill:rgb(255 255 255/.45)}
-.fing text{display:none;font:700 19px Archivo,sans-serif;fill:#14242c;text-anchor:middle}
-.fing.on{transform:translateY(-9px) rotate(var(--tilt))}.fing.on .shadow{transform:translate(3px,8px);opacity:.42}
-.fing.on .skin{fill:url(#g-go);stroke:#fff;stroke-width:4}.fing.on ellipse{display:none}.fing.on text{display:block}
-.palm{fill:url(#g-skin);stroke:rgb(255 255 255/.18);stroke-width:1.25}
-@media(max-width:680px){.low{flex-wrap:wrap}.low .say{position:static;transform:none;width:100%;order:-1;margin-bottom:12px}.low svg{width:48%}}
+.board{position:relative;container-type:inline-size;max-width:1400px;margin:auto}
+.board>*{--rh:max(4.6cqw,min(6.5cqw,(100vh - 430px)/7.3))}
+.case{overflow:hidden;padding-bottom:0!important}.board #kb{padding-bottom:calc(var(--rh)*2.4)}
+#hands{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+#hands path{stroke-linecap:round;stroke-linejoin:round;fill:none}
+.ghost{opacity:.46}.ghost .o{stroke:#0b3346}.ghost .f{stroke:#78abc2}#hands .palm.f{fill:#78abc2}#hands .palm.o{fill:#0b3346}.ghost .l{stroke:#cfe6f0;opacity:.32}
+.ring{fill:none;stroke:var(--c)}
+.act{opacity:.88}.act .o{stroke:#14242c}.act .f{stroke:var(--go)}.act .l{stroke:#fff3b8;opacity:.6}.act.tap .f{stroke:#7fd6f5}.act.tap .l{stroke:#d5f3ff}
+#hands text{font-family:Archivo,sans-serif;font-weight:700;fill:#14242c;text-anchor:middle;dominant-baseline:central}
+.say{display:flex;flex-wrap:wrap;gap:0 14px;align-items:baseline;justify-content:center;text-align:center;min-height:40px;padding-bottom:8px}
+#s1{font-size:20px;font-weight:700;line-height:1.3}#s2{color:var(--soft);font-size:16px}
 .tools{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;padding-top:22px;font-size:15px;color:var(--soft)}
 .tools label{display:flex;gap:8px;align-items:center;min-height:44px;color:var(--on)}.tools input{width:20px;height:20px;accent-color:var(--go)}
 </style>
-<svg width="0" height="0" style="position:absolute;pointer-events:none" aria-hidden="true"><defs>
-  <linearGradient id="g-skin" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7aa9be"/><stop offset=".52" stop-color="#4f7c91"/><stop offset="1" stop-color="#274656"/></linearGradient>
-  <linearGradient id="g-go" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe885"/><stop offset=".55" stop-color="#ffd23f"/><stop offset="1" stop-color="#d9a400"/></linearGradient>
-  <radialGradient id="g-pad-p" cx=".35" cy=".28" r=".7"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset=".45" style="stop-color:var(--p)"/><stop offset="1" style="stop-color:var(--p)"/></radialGradient>
-  <radialGradient id="g-pad-r" cx=".35" cy=".28" r=".7"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset=".45" style="stop-color:var(--r)"/><stop offset="1" style="stop-color:var(--r)"/></radialGradient>
-  <radialGradient id="g-pad-m" cx=".35" cy=".28" r=".7"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset=".45" style="stop-color:var(--m)"/><stop offset="1" style="stop-color:var(--m)"/></radialGradient>
-  <radialGradient id="g-pad-i" cx=".35" cy=".28" r=".7"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset=".45" style="stop-color:var(--i)"/><stop offset="1" style="stop-color:var(--i)"/></radialGradient>
-</defs></svg>
 <section class="case">
-  <div class="board"><div class="kb" id="kb" aria-hidden="true"></div>
-  <div class="low"><svg id="hl" viewBox="0 0 180 130" aria-hidden="true"></svg><div class="say" aria-live="polite"><div id="s1"></div><div id="s2"></div></div><svg id="hr" viewBox="0 0 180 130" aria-hidden="true"></svg></div></div>
+  <div class="say" aria-live="polite"><div id="s1"></div><div id="s2"></div></div>
+  <div class="board"><div class="kb" id="kb" aria-hidden="true"></div><svg id="hands" aria-hidden="true"></svg></div>
 </section>
-<div class="tools"><label><input type="checkbox" id="snd">Sound on a miss</label><span>Esc restarts the round. Needs a physical keyboard, US QWERTY layout.</span></div>
+<div class="tools"><label><input type="checkbox" id="hnd" checked>Show hands</label><label><input type="checkbox" id="snd">Sound on a miss</label><span>Esc restarts the round. Needs a physical keyboard, US QWERTY layout.</span></div>
 </main>
 
 <style>
@@ -150,12 +137,33 @@ const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 const face=k=>/^Key/.test(k.code)?`<span>${k.b}</span>`:k.b?`<span>${esc(k.b)}<br>${esc(k.a)}</span>`:`<small>${k.a}</small>`;
 $('kb').innerHTML=ROWS.map((r,y)=>`<div class="row">${y===4?'<div style="width:25%"></div>':''}${r.map(([c])=>{const k=K[c];return `<div class="k" data-k="${c}" style="width:${k.w/.15}%;--f:var(--${F[k.f][0]})"><div class="cap">${face(k)}${c==='KeyF'||c==='KeyJ'?'<u></u>':''}</div></div>`}).join('')}</div>`).join('');
 const el={};document.querySelectorAll('#kb .k').forEach(e=>el[e.dataset.k]=e);
-const hand=(svg,ids,flip)=>{const X=(x,w)=>flip?180-x-w:x,tilt=flip?'1.5deg':'-1.5deg';let s='';
-  ids.forEach((id,i)=>{const h=[54,76,86,74][i],x=X(6+i*28,25),y=98-h,cx=x+12.5,box=`width="25" height="${h}" rx="12.5"`;
-    s+=`<g class="fing" data-f="${id}" style="--tilt:${tilt}"><rect class="shadow" x="${x+3}" y="${y+4}" ${box}/><rect class="skin" x="${x}" y="${y}" ${box}/><ellipse class="pad" fill="url(#g-pad-${F[id][0]})" cx="${cx}" cy="${y+13}" rx="8" ry="8.5"/><ellipse class="nail" cx="${cx-1.5}" cy="${y+9}" rx="4" ry="2.5"/><text x="${cx}" y="${y+22}"></text></g>`});
-  const r=`width="62" height="24" rx="12" transform="rotate(${flip?26:-26} ${flip?68:112} 105)"`,tx=X(102,62);
-  s+=`<rect x="${X(6,109)+3}" y="89" width="109" height="44" rx="16" opacity=".28"/><rect class="palm" x="${X(6,109)}" y="84" width="109" height="44" rx="16"/><g class="fing" data-f="th" style="--tilt:0deg"><g class="shadow"><rect style="fill:#000;stroke:none" x="${tx+2}" y="98" ${r}/></g><rect class="skin" x="${tx}" y="93" ${r}/></g>`;$(svg).innerHTML=s};
-hand('hl',['lp','lr','lm','li'],0);hand('hr',['rp','rr','rm','ri'],1);
+// See-through hands. Positions are in key units: x across, y down, measured from the keyboard's top left.
+const mir=p=>[13.5-p[0],p[1]],HB={p:[[2.25,2.6],[2.4,5.05]],r:[[3.25,2.6],[3.12,4.8]],m:[[4.25,2.6],[3.86,4.75]],i:[[5.25,2.6],[4.6,4.95]],t:[[5.95,4.6],[4.45,6.35]]},FG={};
+for(const c in HB){FG['l'+c]={c,home:HB[c][0],kn:HB[c][1]};FG['r'+c]={c,home:mir(HB[c][0]),kn:mir(HB[c][1])}}
+const FI=Object.keys(FG),X0={};ROWS.forEach((r,y)=>{let x=y===4?3.75:0;r.forEach(k=>{X0[k[0]]=x;x+=k[3]})});
+$('hands').innerHTML=['l','r'].map(s=>{const ps=FI.filter(i=>i[0]===s);return `<g class="ghost"><path class="palm o" data-p="${s}"/>${ps.map(i=>`<path class="o" data-g="${i}"/>`).join('')}<path class="palm f" data-p="${s}"/>${ps.map(i=>`<path class="f" data-g="${i}"/>`).join('')}${ps.map(i=>`<path class="l" data-g="${i}"/>`).join('')}</g>`}).join('')
+ +FI.filter(i=>i[1]!=='t').map(i=>`<circle class="ring" data-r="${i}" style="--c:var(--${FG[i].c})"/>`).join('')
+ +FI.map(i=>`<g class="act" data-a="${i}"><path class="o"/><path class="f"/><path class="l"/></g><text data-t="${i}"></text>`).join('');
+FI.forEach(i=>{const g=FG[i],q=s=>$('hands').querySelector(s);g.cur=[...g.home];g.to=g.home;g.gh=[...document.querySelectorAll(`#hands [data-g="${i}"]`)];g.ring=q(`[data-r="${i}"]`);g.act=q(`[data-a="${i}"]`);g.ap=[...g.act.children];g.tx=q(`[data-t="${i}"]`)});
+let U=0,V=0,raf=0,lastT=0;
+const calm=matchMedia('(prefers-reduced-motion:reduce)');
+function drawHands(){if(!U)return;const w=.62*Math.min(U,V*1.1),pt=(x,y)=>(x*U).toFixed(1)+' '+(y*V).toFixed(1);
+  FI.forEach(i=>{const g=FG[i],[a,b]=g.cur,[k,l]=g.kn,d=`M${pt(k,l)}Q${pt(k*.4+a*.6,l*.55+b*.45)} ${pt(a,b)}`,z=g.c==='t'?w*1.08:w,sw={o:z+5,f:z,l:z*.22};
+    g.gh.forEach(p=>{p.setAttribute('d',d);p.style.strokeWidth=sw[p.getAttribute('class')];p.style.display=g.on?'none':''});
+    g.act.style.display=g.on?'':'none';if(g.on)g.ap.forEach(p=>{p.setAttribute('d',d);p.style.strokeWidth=sw[p.getAttribute('class')]});
+    if(g.ring){g.ring.style.display=g.on?'none':'';g.ring.setAttribute('cx',a*U);g.ring.setAttribute('cy',b*V);g.ring.setAttribute('r',w*.4);g.ring.style.strokeWidth=Math.max(2,w*.09)}
+    g.tx.textContent=g.on?g.label:'';g.tx.setAttribute('x',a*U);g.tx.setAttribute('y',b*V);g.tx.style.fontSize=w*.62+'px'});
+  document.querySelectorAll('#hands .palm').forEach(p=>{const m=p.dataset.p==='r'?q=>pt(...mir(q)):q=>pt(...q);
+    p.setAttribute('d',`M${m([2.09,5.05])}C${m([1.95,6])} ${m([2.3,6.7])} ${m([2.35,8])}L${m([4.5,8])}C${m([4.55,7.3])} ${m([4.8,6.9])} ${m([4.85,6.4])}L${m([4.91,4.95])}Q${m([4.6,4.5])} ${m([3.86,4.44])}Q${m([2.6,4.4])} ${m([2.09,5.05])}Z`);p.style.stroke=p.classList.contains('o')?'#0b3346':'none';p.style.strokeWidth=5})}
+function step(t){const q=calm.matches?1:1-Math.exp(-Math.min(t-lastT,50)/38);lastT=t;let go=false;
+  FI.forEach(i=>{const g=FG[i];for(const n of[0,1]){const e=g.to[n]-g.cur[n];if(Math.abs(e)<.01)g.cur[n]=g.to[n];else{g.cur[n]+=e*q;go=true}}});
+  drawHands();raf=go?requestAnimationFrame(step):0}
+function fingers(m={},tap){FI.forEach(i=>{const g=FG[i],k=K[m[i]];g.on=!!k;g.act.classList.toggle('tap',!!tap);
+    if(k){const a=X0[k.code]+.5,b=X0[k.code]+k.w-.5;g.to=[Math.min(b,Math.max(a,g.home[0])),k.y+.6];g.label=k.b?(m.up||/^Key/.test(k.code)?k.b:k.a):/^Shift/.test(k.code)?'\u21e7':''}else g.to=g.home});
+  if(!raf){lastT=performance.now()-16;raf=requestAnimationFrame(step)}}
+// which finger goes to which key, with the opposite little finger on Shift
+function reach(code,shift){const k=K[code];if(k.f==='th')return {lt:code,rt:code};const m={[k.f]:code};if(shift){m.up=1;m[k.f[0]==='l'?'rp':'lp']=k.f[0]==='l'?'ShiftRight':'ShiftLeft'}return m}
+const handRO=new ResizeObserver(()=>{U=$('kb').clientWidth/15;V=el.KeyF.offsetHeight;drawHands()});handRO.observe($('kb'));
 
 const WORDS='a as ad add ask all fall fad sad dad lad lass salad flask alas half hall hash gas glad glass flag flash shall dash gash sash had has hag lag jag saga lake seed feed desk sled idea like life file field slide shield silk kiss dish fish skill hill ideal lead leaf jail said hide side less self rule fire ride hurry true rush user hero hare sure rare fur guide dust stay try yet they that this the light right title tight still stuff yard style study salt sugar grey twist wood slow follow would how work show word owl wish wide water window two low quit quiet quick quote pull paper people help open pilot equal square happy group voice move have over give live ever home some time made more make them more name moon number brown bring been both bank north not now noon being boat about table because back city crew course coffee chart child music check cable next text extra exact box fix six mix taxi expect zero size zone lazy prize amaze freeze puzzle dozen jazz maze great world place year good first never after think where every start under point small large story river ocean travel family market garden silver simple steady strong bright morning evening kitchen harbor engine signal machine captain weather station message journey'.split(' ');
 const SENT=['The harbor was calm and the lights came on one by one.','Keep your eyes on the screen and trust your hands.','A quick brown fox jumps over the lazy dog.','Slow is smooth, and smooth soon becomes fast.','Pack my box with five dozen jugs of cold water.','We left before sunrise and had the road to ourselves.','Did you remember to charge the camera last night?','The best coffee in town is two blocks from the station.','She fixed the old radio with a paper clip and some patience.','Rain moved in from the west, so we ate dinner inside.','My neighbor grows tomatoes, peppers, and too much squash.','Turn left at the bridge, then follow the river north.'];
@@ -168,7 +176,7 @@ const LES=[['Home row',[P('F and J','fj'),P('D and K','dk'),P('S and L','sl'),P(
  ['Your practice',[{n:'My weakest keys',t:'weak'},{n:'My own text',t:'own'},{n:'Explore the keys',t:'free'}]]];
 const ALL=LES.flatMap(g=>g[1]);{let seen='';ALL.forEach((l,i)=>{l.i=i;if(l.k){seen+=l.k;l.all=seen}})}
 const GUIDES=[['Next key lit','full'],['Lights if stuck','nudge'],['Blank keys','blank']];
-const fresh=()=>({les:0,guide:0,snd:false,keys:{},best:{},hist:[],own:'',ownAt:0});
+const fresh=()=>({les:0,guide:0,snd:false,hands:true,keys:{},best:{},hist:[],own:'',ownAt:0});
 let S=fresh(),R=null,timer=0;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 const rnd=n=>Math.floor(Math.random()*n),any=a=>a[rnd(a.length)];
@@ -209,12 +217,11 @@ function start(editOwn){
   aim()}
 const say=(a,b)=>{$('s1').textContent=a;$('s2').textContent=b};
 const clr=(...c)=>c.forEach(x=>document.querySelectorAll('#kb .'+x).forEach(e=>e.classList.remove(x)));
-function fingers(ids,tips=[]){document.querySelectorAll('.fing').forEach(e=>{const i=ids.indexOf(e.dataset.f),t=e.querySelector('text');e.classList.toggle('on',i>=0);if(t)t.textContent=i<0?'':tips[i]||''})}
-const tip=k=>k.b?/^Key/.test(k.code)?k.b:k.a:'';
 const live=()=>R&&!R.over&&!R.edit&&!R.free&&R.pos<R.text.length;
-function light(){if(!live())return;R.lit=true;const h=CH[R.text[R.pos]],k=K[h.code],ids=[k.f],tips=[h.shift&&!/^Key/.test(k.code)?k.b:tip(k)];el[h.code].classList.add('go');
-  if(h.shift){const left=k.f[0]==='l',s=left?'ShiftRight':'ShiftLeft';el[s].classList.add('go');ids.push(left?'rp':'lp');tips.push('\u21e7')}fingers(ids,tips)}
-function aim(){clearTimeout(timer);clr('go');fingers([]);
+function light(){if(!live())return;R.lit=true;const h=CH[R.text[R.pos]],k=K[h.code];el[h.code].classList.add('go');
+  if(h.shift)el[k.f[0]==='l'?'ShiftRight':'ShiftLeft'].classList.add('go');
+  clearTimeout(R.tap);fingers(reach(h.code,h.shift))}
+function aim(){clearTimeout(timer);clr('go');fingers();
   const sp=$('text').children;for(let i=Math.max(0,R.pos-1);i<=R.pos&&i<sp.length;i++)sp[i].className=i<R.pos?(R.bad.has(i)?'d x':'d'):live()?'c':'';
   if(!live())return;R.lit=false;R.missed=false;
   if(S.guide===0)light();else timer=setTimeout(light,S.guide===1?2000:3500)}
@@ -239,7 +246,7 @@ addEventListener('keydown',e=>{
   if(R.over){if(e.key==='Enter'){e.preventDefault();$('nextB').click()}return}
   if(R.edit)return;
   const k=K[e.code];
-  if(R.free){if(!k||e.code==='Tab')return;e.preventDefault();if(e.repeat)return;flash(e.code,'hit');fingers([k.f],[tip(k)]);$('big').textContent=e.key===' '?'Space':e.key;say(`You pressed ${e.key===' '?'Space':/^Key/.test(e.code)?k.b:e.key}`,'Use your '+F[k.f][1]+'.');return}
+  if(R.free){if(!k||e.code==='Tab')return;e.preventDefault();if(e.repeat)return;flash(e.code,'hit');fingers(reach(e.code,e.shiftKey&&k.b));$('big').textContent=e.key===' '?'Space':e.key;say(`You pressed ${e.key===' '?'Space':/^Key/.test(e.code)?k.b:e.key}`,(k.f==='th'?'Use ':'Use your ')+F[k.f][1]+'.');return}
   if(e.key.length!==1){flash(e.code,'hit');if(e.key==='Backspace'){e.preventDefault();say('No need to go back','Just press the right key to carry on.')}return}
   e.preventDefault();if(e.repeat||!live())return;
   const now=performance.now(),want=R.text[R.pos];
@@ -247,7 +254,7 @@ addEventListener('keydown',e=>{
   if(e.key===want){
     flash(e.code,'hit');const c=want.toLowerCase(),a=S.keys[c]??=[];a.push(R.missed?0:R.lit?.5:1);if(a.length>20)a.shift();
     say(`You pressed ${nm(want)}`,F[K[CH[want].code].f][1].replace(/^./,x=>x.toUpperCase())+'.');
-    R.pos++;aim();stats();if(R.pos===R.text.length)finish()
+    R.pos++;aim();if(!R.lit){clearTimeout(R.tap);fingers(reach(CH[want].code,CH[want].shift),1);const me=R;R.tap=setTimeout(()=>{if(R===me&&!R.lit)fingers()},220)}stats();if(R.pos===R.text.length)finish()
   }else{
     R.bad.add(R.pos);R.missed=true;if(k)flash(e.code,'miss');beep();$('text').children[R.pos].className='c w';clearTimeout(timer);light();
     const caps=e.getModifierState?.('CapsLock')&&/[a-z]/i.test(want)&&e.key.toLowerCase()===want.toLowerCase();
@@ -269,10 +276,10 @@ function finish(){
   $('dp').textContent=(top.length?`Missed most: ${top.join('  ')}. `:'No misses. ')+tip;$('nextB').textContent=label+' (Enter)';
   $('againB').hidden=label==='Try it again'||label==='Go again';
   if(R.l.t==='own')$('againB').textContent='Change the text';else $('againB').textContent='Repeat this lesson';
-  say('Round done','');fingers([]);save();progress()}
+  say('Round done','');clearTimeout(R.tap);fingers();save();progress()}
 
 function controls(){
-  $('pick').value=S.les;$('kb').classList.toggle('blank',S.guide===2&&!R.free);$('snd').checked=S.snd;
+  $('pick').value=S.les;$('kb').classList.toggle('blank',S.guide===2&&!R.free);$('snd').checked=S.snd;$('hnd').checked=S.hands;$('hands').style.display=S.hands?'':'none';
   $('guide').innerHTML=GUIDES.map((g,i)=>`<button data-g="${i}" aria-pressed="${i===S.guide}">${g[0]}</button>`).join('');
   document.querySelectorAll('#less button').forEach(b=>b.setAttribute('aria-current',+b.dataset.l===S.les))}
 function progress(){
@@ -290,9 +297,10 @@ $('nextB').onclick=()=>{next();save();$('paper').focus({preventScroll:true})};
 $('againB').onclick=()=>{if(R.l.t==='own'){S.ownAt=0;start(true);$('own').focus()}else go()};
 $('own').oninput=e=>{S.own=e.target.value.slice(0,20000);S.ownAt=0;save()};
 $('ownGo').onclick=()=>go();
+$('hnd').onchange=e=>{S.hands=e.target.checked;controls();save();$('paper').focus({preventScroll:true})};
 $('snd').onchange=e=>{S.snd=e.target.checked;save();$('paper').focus({preventScroll:true})};
 let arm=0;$('reset').onclick=e=>{const b=e.target;if(!arm){arm=1;b.textContent='Press again to clear everything';setTimeout(()=>{arm=0;b.textContent='Clear my progress'},4000);return}
-  S={...fresh(),own:S.own,guide:S.guide,les:S.les,snd:S.snd};arm=0;b.textContent='Clear my progress';save();progress();start()};
+  S={...fresh(),own:S.own,guide:S.guide,les:S.les,snd:S.snd,hands:S.hands};arm=0;b.textContent='Clear my progress';save();progress();start()};
 addEventListener('blur',()=>{if(R)R.last=0;if(live()){clearTimeout(timer);say('Click the paper to keep typing','The page has lost your keyboard.')}});
 addEventListener('focus',()=>{if(live()){say('Ready','Index fingers on F and J, eyes up here.');if(S.guide&&!R.lit){clearTimeout(timer);timer=setTimeout(light,S.guide===1?2000:3500)}}});
 const boot=d=>{try{Object.assign(S,JSON.parse(localStorage.getItem(KEY))||{})}catch{}if(d?.S)Object.assign(S,d.S);if(!ALL[S.les])S.les=0;progress();start();
