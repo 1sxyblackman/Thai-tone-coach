@@ -519,6 +519,33 @@
       .speak-head p { color: var(--ink-dim); margin: 0; }
       .speak-head p strong { color: var(--ink); }
       .speak-card { padding: 0; overflow: hidden; }
+      /* Listen & Learn */
+      #panel-listen [hidden] { display: none !important; }
+      .ll-row { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: end; margin: 0 0 16px; }
+      .ll-row .hf-field { flex: 1 1 190px; }
+      .ll-btns { display: grid; grid-template-columns: repeat(auto-fit,minmax(220px,1fr)); gap: 12px; margin-top: 16px; }
+      .ll-btns > * { margin-top: 0; }
+      .ll-check { background: transparent; color: var(--ink); border: 2px solid var(--mint); }
+      .ll-target { font-size: clamp(30px,5.4vw,46px); font-weight: 800; line-height: 1.3; margin: 14px 0 6px; }
+      .ll-en { font-size: clamp(22px,3.6vw,30px); font-weight: 700; line-height: 1.3; margin-top: 12px; }
+      .ll-note { color: var(--ink-dim); font-size: 16px; margin: 10px 0 0; }
+      #asr-card:has(~ #panel-listen:not([hidden])) { display: none; }
+      .ll-opts { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,max(230px,34%)),1fr)); gap: 10px; margin: 16px 0 12px; }
+      .ll-opts button { min-height: 58px; padding: 10px 16px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--panel-2); color: var(--ink); font: 600 17px/1.35 var(--head-font); cursor: pointer; }
+      .ll-opts button:hover { border-color: var(--ink-mute); }
+      .ll-opts button.right { border-color: var(--mint); background: rgba(99,214,184,.18); }
+      .ll-opts button.wrong { border-color: #e85d4d; background: rgba(232,93,77,.18); }
+      .ll-opts button:disabled { cursor: default; color: var(--ink); }
+      .ll-bar { height: 10px; border-radius: 9px; background: var(--panel-2); border: 1px solid var(--line); overflow: hidden; margin: 8px 0 14px; }
+      .ll-bar i { display: block; height: 100%; background: var(--mint); }
+      .ll-list { list-style: none; margin: 0; padding: 0; }
+      .ll-list li { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 6px 14px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); }
+      .ll-list b { display: block; font-size: 17px; }
+      .ll-list span { color: var(--ink-dim); font-size: 15.5px; overflow-wrap: anywhere; }
+      .ll-list .ll-act { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+      .ll-list li.now { background: rgba(242,181,68,.08); }
+      .ll-dots { letter-spacing: 3px; color: var(--mint); font-size: 15px; }
+      @media (max-width:560px){ .ll-list li { grid-template-columns: minmax(0,1fr); } .ll-list .ll-act { justify-content: flex-start; } }
       .speak-tabs { display: flex; gap: 0; border-bottom: 1px solid var(--line); background: rgba(255,255,255,.02); flex-wrap: wrap; }
       .speak-tab { flex: 1 1 150px; min-width: 132px; min-height: 56px; border: 0; background: transparent; color: var(--ink-dim); font-family: var(--head-font); font-size: 16px; font-weight: 700; cursor: pointer; padding: 14px 12px; border-bottom: 3px solid transparent; }
       .speak-tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--amber); background: rgba(255,138,92,.07); }
@@ -830,11 +857,12 @@ document.addEventListener('DOMContentLoaded',function(){var n=LP.name;
         <div class="speak-head">
           <div class="mono-label" style="color: var(--amber);">Voice studio — talk with the app</div>
           <h2>Practice saying it. Get feedback. Then hold a conversation.</h2>
-          <p>Five ways to practice. <strong>Phrase Practice</strong> is listen-and-repeat: hear the phrase, say it back, and see how close you landed. <strong>Numbers</strong> and <strong>Verbs</strong> work the same way; Verbs drills whole sentences built on the most useful verbs. <strong>Conversation</strong> is back-and-forth in Spanish. <strong>Hands-Free</strong> is call-and-response for walking or driving: tap Start once and just talk. Inside Hands-Free you&rsquo;ll also find <strong>Flash Cards</strong> in both directions: English first (you say the Spanish) and Spanish first (you say the English). Tap any word, number or verb in the reference sections below to practice it here.</p>
+          <p>Six ways to practice. <strong>Listen &amp; Learn</strong> plays a small group of phrases so you know what they mean before you practice them. <strong>Phrase Practice</strong> is listen-and-repeat: hear the phrase, say it back, and see how close you landed. <strong>Numbers</strong> and <strong>Verbs</strong> work the same way; Verbs drills whole sentences built on the most useful verbs. <strong>Conversation</strong> is back-and-forth in Spanish. <strong>Hands-Free</strong> is call-and-response for walking or driving: tap Start once and just talk. Inside Hands-Free you&rsquo;ll also find <strong>Flash Cards</strong> in both directions: English first (you say the Spanish) and Spanish first (you say the English). Tap any word, number or verb in the reference sections below to practice it here.</p>
         </div>
 
         <div class="card speak-card">
           <div class="speak-tabs" role="tablist" aria-label="Speaking mode">
+            <button class="speak-tab" type="button" role="tab" id="tab-listen" aria-selected="false" aria-controls="panel-listen" tabindex="-1">Listen &amp; Learn<small>Learn the meanings first</small></button>
             <button class="speak-tab" type="button" role="tab" id="tab-phrase" aria-selected="true" aria-controls="panel-phrase">Phrase Practice<small>Hear it → say it → get a score</small></button>
             <button class="speak-tab" type="button" role="tab" id="tab-numbers" aria-selected="false" aria-controls="panel-numbers" tabindex="-1">Numbers<small>uno, dos, tres — prices &amp; times</small></button>
             <button class="speak-tab" type="button" role="tab" id="tab-alpha" aria-selected="false" aria-controls="panel-alpha" tabindex="-1">Verbs<small>quiero, tengo, voy — build sentences</small></button>
@@ -884,6 +912,41 @@ document.addEventListener('DOMContentLoaded',function(){var n=LP.name;
 
             <!-- SPEECH RECOGNIZER — which listener this device version uses (filled in by script) -->
             <div class="asr-card" id="asr-card" aria-live="polite"></div>
+
+            <!-- LISTEN & LEARN PANEL: hear a small group, learn the meanings, then get checked -->
+            <div id="panel-listen" role="tabpanel" aria-labelledby="tab-listen" hidden>
+              <p class="hf-intro"><strong>Learn what the phrases mean before you practice saying them.</strong> Tap Listen: you hear each phrase in English, then in Spanish, slowly and then at normal speed. When it feels familiar, take the Quick check. A phrase you get right three times in a row is learned, and a new one takes its place.</p>
+              <div class="ll-row">
+                <div class="hf-field"><label for="ll-size">Phrases at a time</label><select id="ll-size"><option value="4">4</option><option value="6">6</option><option value="8">8</option></select></div>
+                <div class="hf-field"><label for="ll-order">What you hear</label><select id="ll-order"><option value="en">English, then Spanish</option><option value="mix">Spanish first once you start to know it</option><option value="tl">Spanish first, then English</option></select></div>
+                <div class="hf-field"><label for="ll-loops">Play the group</label><select id="ll-loops"><option value="2">2 times</option><option value="3">3 times</option><option value="5">5 times</option><option value="0">Until I stop</option></select></div>
+              </div>
+              <div class="hf-display" id="ll-display">
+                <div class="hf-status-pill"><span class="dot"></span><span id="ll-status" role="status">Ready</span></div>
+                <div class="ll-en" id="ll-en"></div>
+                <div class="ll-target" id="ll-tl" lang="es"></div>
+                <div class="hf-roman" id="ll-ro"></div>
+                <div class="ll-opts" id="ll-opts" hidden></div>
+                <p class="ll-note" id="ll-note"></p>
+                <div class="fc-actions" id="ll-qbtns" hidden>
+                  <button class="btn btn-ghost btn-small" type="button" id="ll-replay">▶ &nbsp;Hear it again</button>
+                  <button class="btn btn-ghost btn-small" type="button" id="ll-words">Show the words</button>
+                  <button class="btn btn-ghost btn-small" type="button" id="ll-dk">I don&rsquo;t know</button>
+                  <button class="btn btn-amber btn-small" type="button" id="ll-next" hidden>Next →</button>
+                </div>
+              </div>
+              <div class="ll-btns">
+                <button class="hf-main-btn" type="button" id="ll-go">▶ &nbsp;Listen<small>Just listen, no microphone</small></button>
+                <button class="hf-main-btn ll-check" type="button" id="ll-quiz">Quick check<small>Hear the Spanish, pick the meaning</small></button>
+                <button class="hf-stop-btn" type="button" id="ll-stop" hidden>■ &nbsp;Stop</button>
+              </div>
+              <h3 style="margin:26px 0 0;font-size:20px;">Your group right now</h3>
+              <p class="ll-note" id="ll-prog" style="margin-top:6px"></p>
+              <div class="ll-bar" aria-hidden="true"><i id="ll-fill"></i></div>
+              <ul class="ll-list" id="ll-list"></ul>
+              <p class="ll-note">To practice saying this same group, open <strong>Hands-Free</strong> and choose <strong>My Listen &amp; Learn group</strong>. Flash card answers count here too.</p>
+            </div>
+
 
             <!-- PHRASE PANEL -->
             <div id="panel-phrase" role="tabpanel" aria-labelledby="tab-phrase">
@@ -1061,6 +1124,8 @@ document.addEventListener('DOMContentLoaded',function(){var n=LP.name;
                 <div class="hf-field">
                   <label for="hf-set">What to drill</label>
                   <select id="hf-set">
+                    <option value="listen">My Listen &amp; Learn group — hear it, say it</option>
+                    <option value="listen-th-en">My Listen &amp; Learn group — Spanish first, you say the English</option>
                     <option value="phrases" selected>Everyday phrases — all of them</option>
                     <option value="flashcards">Flash Cards — English first, you say the Spanish</option>
                     <option value="flashcards-th-en">Flash Cards — Spanish first, you say the English</option>
@@ -2319,9 +2384,9 @@ document.addEventListener('DOMContentLoaded',function(){var n=LP.name;
       var tabPhrase=$("tab-phrase"), tabConv=$("tab-conv"), panelPhrase=$("panel-phrase"), panelConv=$("panel-conv");
       var tabNumbers=$("tab-numbers"), tabAlpha=$("tab-alpha"), panelNumbers=$("panel-numbers"), panelAlpha=$("panel-alpha");
       var tabHandsfree=$("tab-handsfree"), panelHandsfree=$("panel-handsfree");
-      var TAB_ORDER=["phrase","numbers","alpha","conv","handsfree"];
+      var TAB_ORDER=["listen","phrase","numbers","alpha","conv","handsfree"];
       var TAB_ELS={}; var PANEL_ELS={};
-      TAB_ELS.phrase=tabPhrase; TAB_ELS.numbers=tabNumbers; TAB_ELS.alpha=tabAlpha; TAB_ELS.conv=tabConv; TAB_ELS.handsfree=tabHandsfree;
+      TAB_ELS.listen=$("tab-listen"); PANEL_ELS.listen=$("panel-listen"); TAB_ELS.phrase=tabPhrase; TAB_ELS.numbers=tabNumbers; TAB_ELS.alpha=tabAlpha; TAB_ELS.conv=tabConv; TAB_ELS.handsfree=tabHandsfree;
       PANEL_ELS.phrase=panelPhrase; PANEL_ELS.numbers=panelNumbers; PANEL_ELS.alpha=panelAlpha; PANEL_ELS.conv=panelConv; PANEL_ELS.handsfree=panelHandsfree;
       var currentTab="phrase";
       /* Switching must never inherit a live mic session or speech from
@@ -2361,6 +2426,7 @@ document.addEventListener('DOMContentLoaded',function(){var n=LP.name;
         if(which===currentTab && !PANEL_ELS[which].hidden) return; /* already on that mode */
         /* Leaving Hands-Free ends the call — otherwise it would keep
            speaking and listening from a hidden panel. */
+        if(currentTab==="listen" && which!=="listen") llStop();
         if(currentTab==="handsfree" && which!=="handsfree" && typeof hfStopSession==="function"){ try{ hfStopSession("tab"); }catch(e){} }
         stopAudio();
         currentTab=which;
@@ -2812,7 +2878,9 @@ document.addEventListener('DOMContentLoaded',function(){var n=LP.name;
         function add(p,kind){ items.push({th:p.th, ro:p.ro, en:p.en, tip:p.tip||"", kind:kind}); }
         function addNum(n){ items.push({th:n.th, ro:n.ro, en:"Number "+n.en, kind:"Number"}); }
         var everyday=PHRASES.filter(function(p){ return p.cat!=="sounds"; });
-        if(set==="phrases"){
+        if(set==="listen"||set==="listen-th-en"){
+          llList().forEach(function(p){ items.push({th:p.th, ro:p.ro, en:p.en, kind:"Listen & Learn"}); });
+        } else if(set==="phrases"){
           everyday.forEach(function(p){ add(p,"Phrase"); });
         } else if(set==="flashcards"){
           FLASH.forEach(function(p){ add(p,"Flash Card"); });
@@ -2989,6 +3057,7 @@ document.addEventListener('DOMContentLoaded',function(){var n=LP.name;
         var scoreElF=$("hf-score");
         scoreElF.className="hf-score "+fbF.cls;
         scoreElF.innerHTML="<strong>"+scoreF+"%</strong> &nbsp;"+fbF.title+" &nbsp;·&nbsp; Answer: "+item.th+" ("+(item.ro||"")+") — "+(item.en||"");
+        if(!isRetry) llCredit(item.th,scoreF,false);
         attempts++; scoreSum+=scoreF; if(scoreF>=90) greatCount++;
         $("stat-attempts").textContent=attempts; $("stat-average").textContent=Math.round(scoreSum/Math.max(1,attempts))+"%"; $("stat-great").textContent=greatCount;
         hfDone++; hfScoreSum+=scoreF; hfUpdateProgress();
@@ -3070,6 +3139,7 @@ document.addEventListener('DOMContentLoaded',function(){var n=LP.name;
         var scoreElR=$("hf-score");
         scoreElR.className="hf-score "+fbR.cls;
         scoreElR.innerHTML="<strong>"+scoreR+"%</strong> &nbsp;"+fbR.title+" &nbsp;·&nbsp; Answer: "+targetEn+" &nbsp;·&nbsp; Spanish: "+item.th+" ("+(item.ro||"")+")";
+        if(!isRetry) llCredit(item.th,scoreR,true);
         attempts++; scoreSum+=scoreR; if(scoreR>=90) greatCount++;
         $("stat-attempts").textContent=attempts; $("stat-average").textContent=Math.round(scoreSum/Math.max(1,attempts))+"%"; $("stat-great").textContent=greatCount;
         hfDone++; hfScoreSum+=scoreR; hfUpdateProgress();
@@ -3210,7 +3280,7 @@ document.addEventListener('DOMContentLoaded',function(){var n=LP.name;
           return;
         }
         var hfSetEl=$("hf-set");
-        hfIsFlashReverse=!!(hfSetEl && hfSetEl.value==="flashcards-th-en");
+        hfIsFlashReverse=!!(hfSetEl && (hfSetEl.value==="flashcards-th-en"||hfSetEl.value==="listen-th-en"));
         hfIsFlashcards=!!(hfSetEl && hfSetEl.value==="flashcards");
         hfItems=hfBuildItems();
         if(!hfItems.length){ hfSetStatus("Nothing to drill",""); return; }
@@ -3349,6 +3419,7 @@ document.addEventListener('DOMContentLoaded',function(){var n=LP.name;
           onInterim:function(txt){ if(!txt) return; var ht=$("fc-heard"); if(ht){ ht.textContent=txt; ht.className="heard-thai"; } },
           onEnd:function(){ fcSetListening(false); },
           onResult:function(heard,score){
+            if($("fc-answer")&&$("fc-answer").hidden) llCredit(p.th,score,rev);
             fcReveal();
             var ht=$("fc-heard"); if(ht){ ht.textContent=heard||"(nothing heard)"; ht.className="heard-thai"; }
             var fb=feedbackFor(score);
@@ -3425,6 +3496,221 @@ document.addEventListener('DOMContentLoaded',function(){var n=LP.name;
           ng.addEventListener("click",function(e){ var b=e.target.closest(".num-tile"); if(!b) return; window.__spanishPractice.practiceNumber(NUM_PRACTICE[+b.getAttribute("data-i")].en); });
         }
       })();
+
+      /* ============ LISTEN & LEARN ============
+         A small group of phrases plays in English and then the target language, with no microphone.
+         The Quick check plays the target phrase and asks for the meaning. LL_RUN right in a row = learned:
+         the phrase leaves the group, a new one joins, and the learned one comes back for review after
+         LL_GAPS days. A missed review puts it back in the group. Flash card scores count too. */
+      var LL_EXTRA=[
+        ["No hay problema.", "noh eye proh-BLEH-mah", "No problem."],
+        ["Lo siento.", "loh see-EN-toh", "I'm sorry."],
+        ["Con permiso.", "kohn pehr-MEE-soh", "Excuse me, let me through."],
+        ["Sí, claro.", "see, KLAH-roh", "Yes, of course."],
+        ["No, gracias.", "noh, GRAH-see-ahs", "No, thank you."],
+        ["¿Puede repetir, por favor?", "PWEH-deh reh-peh-TEER, por fah-VOR", "Can you repeat that, please?"],
+        ["¿Qué significa?", "keh seeg-nee-FEE-kah", "What does it mean?"],
+        ["Un momento, por favor.", "oon moh-MEN-toh, por fah-VOR", "One moment, please."],
+        ["Hasta luego.", "AH-stah LWEH-goh", "See you later."],
+        ["Hasta mañana.", "AH-stah mah-NYAH-nah", "See you tomorrow."],
+        ["El menú, por favor.", "el meh-NOO, por fah-VOR", "The menu, please."],
+        ["¿Qué recomienda?", "keh reh-koh-mee-EN-dah", "What do you recommend?"],
+        ["Un café, por favor.", "oon kah-FEH, por fah-VOR", "A coffee, please."],
+        ["Sin picante, por favor.", "seen pee-KAHN-teh, por fah-VOR", "Not spicy, please."],
+        ["Tengo hambre.", "TEN-goh AHM-breh", "I'm hungry."],
+        ["Tengo sed.", "TEN-goh sehd", "I'm thirsty."],
+        ["Buen provecho.", "bwen proh-VEH-choh", "Enjoy your meal."],
+        ["Es muy caro.", "es mwee KAH-roh", "It's very expensive."],
+        ["Solo estoy mirando.", "SOH-loh es-TOY mee-RAHN-doh", "I'm just looking."],
+        ["¿Me da el recibo, por favor?", "meh dah el reh-SEE-boh, por fah-VOR", "Can I have the receipt, please?"],
+        ["Al aeropuerto, por favor.", "al ah-eh-roh-PWEHR-toh, por fah-VOR", "To the airport, please."],
+        ["¿Está lejos?", "es-TAH LEH-hohs", "Is it far?"],
+        ["Está cerca.", "es-TAH SEHR-kah", "It's close by."],
+        ["Espere aquí, por favor.", "es-PEH-reh ah-KEE, por fah-VOR", "Wait here, please."],
+        ["¿Me puede llamar un taxi?", "meh PWEH-deh yah-MAR oon TAHK-see", "Can you call me a taxi?"],
+        ["¿Tiene wifi?", "tee-EH-neh WEE-fee", "Do you have Wi-Fi?"],
+        ["¿Qué hora es?", "keh OH-rah es", "What time is it?"],
+        ["¿A qué hora abren?", "ah keh OH-rah AH-bren", "What time do you open?"],
+        ["¿Me puede tomar una foto?", "meh PWEH-deh toh-MAR OO-nah FOH-toh", "Can you take my photo?"],
+        ["Tengo que irme.", "TEN-goh keh EER-meh", "I have to go."],
+        ["¿Dónde está la farmacia?", "DOHN-deh es-TAH lah far-MAH-see-ah", "Where is the pharmacy?"],
+        ["No me siento bien.", "noh meh see-EN-toh bee-EN", "I don't feel well."],
+        ["¡Ayuda!", "ah-YOO-dah", "Help!"]
+      ];
+      function llEn(en){ return cleanEnglish(en).replace(/\s+([.?!,])/g,"$1"); }
+      function llNames(a){ return a.map(function(t){ return t.replace(/\.$/,""); }).join("; "); }
+      var LL_RUN=3, LL_GAPS=[1,3,7,16,35,60];
+      var LL_POOL=[], LL_BY={};
+      (function(){
+        var seen={};
+        function add(th,ro,en){
+          if(LP.nm && en.indexOf(LP.nm)>=0) return; if(LP.city && en.indexOf(LP.city)>=0) return;
+          var k=llEn(en).toLowerCase().replace(/[^a-z0-9 ]/g,""); if(!k||seen[k]||LL_BY[th]) return;
+          seen[k]=1; LL_BY[th]={th:th,ro:ro,en:en}; LL_POOL.push(LL_BY[th]);
+        }
+        PHRASES.forEach(function(p){ if(p.cat!=="tones"&&p.cat!=="sounds") add(p.th,p.ro,p.en); });
+        LL_EXTRA.forEach(function(x){ add(x[0],x[1],x[2]); });
+        SCENARIOS.forEach(function(sc){ sc.steps.forEach(function(st){ add(st.tutor.th,st.tutor.ro,st.tutor.en); add(st.user.th,st.user.ro,st.user.en); }); });
+      })();
+      var LL={p:{},g:[],size:6,order:"en",loops:3}, LLQ=null, llSid=0, llOn=false, llWake=null;
+      try{ var llSaved=JSON.parse(localStorage.getItem(LP_KEY+".listen")||"null"); if(llSaved&&llSaved.p) for(var llK in llSaved) LL[llK]=llSaved[llK]; }catch(e){}
+      function llSave(){ try{ localStorage.setItem(LP_KEY+".listen",JSON.stringify(LL)); }catch(e){} }
+      function llDay(add){ var d=new Date(); d.setDate(d.getDate()+(add||0)); return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2); }
+      function llSt(th){ return LL.p[th]||(LL.p[th]={r:0}); }
+      function llLearned(th){ return !!(LL.p[th]&&LL.p[th].l); }
+      function llFill(){
+        LL.g=LL.g.filter(function(t){ return LL_BY[t]&&!llLearned(t); });
+        var added=[];
+        for(var i=0;i<LL_POOL.length&&LL.g.length<LL.size;i++){ var t=LL_POOL[i].th; if(!llLearned(t)&&LL.g.indexOf(t)<0){ LL.g.push(t); added.push(t); } }
+        llSave(); return added;
+      }
+      function llDue(){ var d=llDay(); return LL_POOL.filter(function(p){ return llLearned(p.th)&&LL.p[p.th].d<=d; }).sort(function(a,b){ return LL.p[a.th].d<LL.p[b.th].d?-1:1; }).slice(0,2); }
+      function llList(){ return LL.g.map(function(t){ return LL_BY[t]; }).concat(llDue()); }
+      /* One answer about one phrase. Returns "learned", "back" (a missed review) or "". */
+      function llMark(th, ok){
+        if(!LL_BY[th]) return "";
+        var s=llSt(th), out="";
+        if(s.l){
+          if(!ok){ LL.p[th]={r:0}; if(LL.g.indexOf(th)<0) LL.g.unshift(th); out="back"; }
+          else if(s.d<=llDay()){ s.b=Math.min(LL_GAPS.length-1,(s.b||0)+1); s.d=llDay(LL_GAPS[s.b]); }
+        } else if(ok){ s.r++; if(s.r>=LL_RUN){ LL.p[th]={r:0,l:1,b:0,d:llDay(LL_GAPS[0])}; out="learned"; } }
+        else s.r=0;
+        llSave(); return out;
+      }
+      /* Flash card scores: meaning recalled well counts; a clear miss resets; the middle is ignored because it may be the mic. */
+      function llCredit(th, score, meaning){
+        if(!LL_BY[th]) return;
+        if(score>=70) llMark(th,true); else if(meaning&&score<45) llMark(th,false); else return;
+        if(!LLQ&&!llOn){ llFill(); llRender(); }
+      }
+      function llEsc(s){ return String(s).replace(/[&<>"]/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
+      function llRender(now){
+        var n=LL_POOL.filter(function(p){ return llLearned(p.th); }).length, due=llDue().length;
+        $("ll-prog").textContent=n+" of "+LL_POOL.length+" phrases learned"+(due?", "+due+" back for review today":"")+".";
+        $("ll-fill").style.width=(n/LL_POOL.length*100)+"%";
+        $("ll-list").innerHTML=llList().map(function(p){
+          var s=llSt(p.th), dots=s.l?"Review":"●●●".slice(0,s.r)+"○○○".slice(0,LL_RUN-s.r);
+          return '<li'+(now===p.th?' class="now"':'')+'><div><b>'+llEsc(llEn(p.en))+'</b><span>'+llEsc(p.th)+' &nbsp;·&nbsp; '+llEsc(p.ro)+'</span><div class="ll-dots" title="Right answers in a row">'+dots+'</div></div><div class="ll-act"><button class="btn btn-ghost btn-small" type="button" data-play="'+llEsc(p.th)+'" aria-label="Hear '+llEsc(llEn(p.en))+'">▶ Hear</button>'+(s.l?'':'<button class="btn btn-ghost btn-small" type="button" data-know="'+llEsc(p.th)+'">I know it</button>')+'</div></li>'; }).join("");
+      }
+      function llShow(status, mode, p, note){
+        $("ll-status").textContent=status; $("ll-display").className="hf-display"+(mode?" "+mode:"");
+        $("ll-en").textContent=p&&p.en?p.en:""; $("ll-tl").textContent=p&&p.th?p.th:""; $("ll-ro").textContent=p&&p.ro?p.ro:""; $("ll-note").textContent=note||"";
+      }
+      function llWait(ms){ return new Promise(function(r){ setTimeout(r,ms); }); }
+      function llSay(text, lang, rate, sid){
+        return new Promise(function(resolve){
+          if(sid!==llSid){ resolve(); return; }
+          if(!("speechSynthesis" in window)){ setTimeout(resolve,700); return; }
+          try{ window.speechSynthesis.cancel(); }catch(e){}
+          setTimeout(function(){
+            if(sid!==llSid){ resolve(); return; }
+            try{
+              var u=makeUtterance(text,lang,rate), done=false, started=false;
+              function fin(){ if(!done){ done=true; resolve(); } }
+              u.onend=fin; u.onerror=fin;
+              var est=Math.max(2000,Math.min(45000,text.length*(lang.indexOf("th")===0?300:155)/u.rate+2500));
+              u.onstart=function(){ if(!started){ started=true; setTimeout(fin,est); } };
+              setTimeout(function(){ if(!started) fin(); },8000);
+              window.speechSynthesis.speak(u);
+            }catch(e){ resolve(); }
+          },90);
+        });
+      }
+      function llButtons(running){ $("ll-go").hidden=running; $("ll-quiz").hidden=running; $("ll-stop").hidden=!running; }
+      function llIdle(note){ llShow("Ready","",null,note||"Tap Listen to hear your group. The words appear here as they play."); $("ll-opts").hidden=true; $("ll-qbtns").hidden=true; llButtons(false); }
+      function llStop(note){
+        llSid++; llOn=false; LLQ=null;
+        if("speechSynthesis" in window){ try{ window.speechSynthesis.cancel(); }catch(e){} }
+        if(llWake){ try{ llWake.release(); }catch(e){} llWake=null; }
+        llFill(); llRender(); llIdle(typeof note==="string"?note:"");
+      }
+      function llNoVoice(){
+        try{ var all=window.speechSynthesis.getVoices(); return all.length>0&&!voicesFor(LP_LANG.slice(0,2)).length; }catch(e){ return false; }
+      }
+      var LL_ALLDONE="You have learned every phrase and none are due today. Reviews will come back here on their own.";
+      async function llListen(){
+        if(!llList().length){ llIdle(LL_ALLDONE); return; }
+        var sid=++llSid; llOn=true; LLQ=null; llButtons(true); $("ll-opts").hidden=true; $("ll-qbtns").hidden=true;
+        if(llNoVoice()) showSupport("This device has no "+LP_LNAME+" voice installed, so the "+LP_LNAME+" may be silent or sound wrong. Add one in your device's text-to-speech settings.");
+        try{ if(navigator.wakeLock) navigator.wakeLock.request("screen").then(function(w){ if(sid===llSid) llWake=w; else w.release(); },function(){}); }catch(e){}
+        var loops=+LL.loops;
+        for(var n=1;(!loops||n<=loops)&&sid===llSid;n++){
+          var list=llList();
+          for(var i=0;i<list.length&&sid===llSid;i++){
+            var p=list[i], en=llEn(p.en), first=LL.order==="tl"||(LL.order==="mix"&&(llSt(p.th).r>0||llSt(p.th).l));
+            var where="Time "+n+(loops?" of "+loops:"")+", phrase "+(i+1)+" of "+list.length;
+            llRender(p.th);
+            if(first){
+              llShow(where,"is-speaking",{th:p.th,ro:p.ro},"What does it mean?");
+              await llSay(p.th,LP_LANG,0.85,sid); if(sid===llSid) await llWait(2500); if(sid!==llSid) return;
+              llShow(where,"is-speaking",{en:en,th:p.th,ro:p.ro});
+              await llSay(en,"en-US",0.95,sid); if(sid===llSid) await llWait(500);
+              await llSay(p.th,LP_LANG,0.85,sid);
+            } else {
+              llShow(where,"is-speaking",{en:en});
+              await llSay(en,"en-US",0.95,sid); if(sid===llSid) await llWait(500); if(sid!==llSid) return;
+              llShow(where,"is-speaking",{en:en,th:p.th,ro:p.ro});
+              await llSay(p.th,LP_LANG,0.62,sid); if(sid===llSid) await llWait(900);
+              await llSay(p.th,LP_LANG,0.85,sid);
+            }
+            if(sid===llSid) await llWait(1500);
+          }
+        }
+        if(sid===llSid) llStop("You've heard the group "+loops+" times. Try the Quick check while it's fresh.");
+      }
+      function llQuiz(){
+        llSid++; llOn=false; llFill();
+        if(!llList().length){ llIdle(LL_ALLDONE); return; }
+        LLQ={list:hfShuffle(llList().slice()),i:0,ok:0,learned:[],back:[]};
+        llButtons(true); llAsk();
+      }
+      function llAsk(){
+        var q=LLQ, p=q.list[q.i], ans=llEn(p.en); q.done=false; q.p=p;
+        /* Wrong choices: different meanings only, so two answers are never both right. */
+        var others=[]; hfShuffle(LL_POOL.slice()).sort(function(a,b){ return (LL.g.indexOf(b.th)>=0)-(LL.g.indexOf(a.th)>=0); }).forEach(function(o){
+          var e=llEn(o.en); if(others.length<3&&o!==p&&scoreForEnglish(e,ans)<55&&others.every(function(x){ return scoreForEnglish(e,x)<75; })) others.push(e); });
+        llShow("Question "+(q.i+1)+" of "+q.list.length,"is-listening",null,"What does it mean?");
+        var box=$("ll-opts"); box.innerHTML=""; box.hidden=false;
+        hfShuffle(others.concat([ans])).forEach(function(t){ var b=document.createElement("button"); b.type="button"; b.textContent=t; b.onclick=function(){ llAnswer(t); }; box.appendChild(b); });
+        $("ll-qbtns").hidden=false; $("ll-next").hidden=true; $("ll-words").hidden=false; $("ll-dk").hidden=false;
+        llPlayQ();
+      }
+      function llPlayQ(){ if(LLQ) llSay(LLQ.p.th,LP_LANG,0.8,llSid); }
+      function llAnswer(t){
+        var q=LLQ; if(!q||q.done) return; q.done=true;
+        var p=q.p, ans=llEn(p.en), ok=t===ans, res=llMark(p.th,ok), s=llSt(p.th);
+        if(ok) q.ok++; if(res==="learned") q.learned.push(ans); if(res==="back") q.back.push(ans);
+        [].forEach.call($("ll-opts").children,function(b){ b.disabled=true; if(b.textContent===ans) b.className="right"; else if(b.textContent===t) b.className="wrong"; });
+        var note=ok?(res==="learned"?"Right, and that's three in a row. Learned.":s.l?"Right. Still got it.":"Right. "+s.r+" of "+LL_RUN+" in a row."):res==="back"?"This one goes back in your group.":"It means: "+ans;
+        llShow(ok?"Right":"Not quite","is-feedback",{th:p.th,ro:p.ro},note);
+        $("ll-words").hidden=true; $("ll-dk").hidden=true; $("ll-next").hidden=false; $("ll-next").textContent=q.i+1<q.list.length?"Next →":"See results"; $("ll-next").focus({preventScroll:true});
+        if(!ok){ var sid=llSid; llSay(ans,"en-US",0.95,sid).then(function(){ if(sid===llSid&&LLQ===q&&q.p===p) llSay(p.th,LP_LANG,0.7,sid); }); }
+      }
+      function llNextQ(){
+        var q=LLQ; if(!q||!q.done) return; llSid++;
+        if(++q.i<q.list.length){ llAsk(); return; }
+        LLQ=null; var added=llFill().map(function(t){ return llEn(LL_BY[t].en); });
+        var msg=q.ok+" of "+q.list.length+" right."+(q.learned.length?" Learned: "+llNames(q.learned)+".":"")+(added.length?" New in your group: "+llNames(added)+".":"")+(q.back.length?" Back for more practice: "+llNames(q.back)+".":"");
+        llRender(); llIdle(msg+(added.length?" Tap Listen to hear them.":q.ok<q.list.length?" Listen again, then recheck.":" Check again later. Spacing it out helps it stick."));
+      }
+      if($("panel-listen")){
+        llFill(); llRender(); llIdle();
+        ["size","order","loops"].forEach(function(k){ var e=$("ll-"+k); e.value=String(LL[k]); e.addEventListener("change",function(){
+          LL[k]=k==="order"?e.value:+e.value; if(k==="size"&&LL.g.length>LL.size) LL.g=LL.g.slice().sort(function(a,b){ return llSt(b).r-llSt(a).r; }).slice(0,LL.size);
+          if(k==="size") llStop(); else llSave(); }); });
+        $("ll-go").addEventListener("click",function(){ llListen().catch(function(){ llStop(); }); });
+        $("ll-quiz").addEventListener("click",llQuiz);
+        $("ll-stop").addEventListener("click",function(){ llStop(); });
+        $("ll-replay").addEventListener("click",llPlayQ);
+        $("ll-next").addEventListener("click",llNextQ);
+        $("ll-dk").addEventListener("click",function(){ llAnswer(""); });
+        $("ll-words").addEventListener("click",function(){ if(LLQ){ $("ll-tl").textContent=LLQ.p.th; $("ll-ro").textContent=LLQ.p.ro; this.hidden=true; } });
+        $("ll-list").addEventListener("click",function(ev){
+          var b=ev.target.closest("button"); if(!b) return;
+          if(b.dataset.play){ if(llOn||LLQ) llStop(); llSay(b.dataset.play,LP_LANG,0.75,llSid); }
+          else if(b.dataset.know){ if(llOn||LLQ) llStop(); LL.p[b.dataset.know]={r:0,l:1,b:0,d:llDay(LL_GAPS[0])}; llFill(); llRender(); $("ll-note").textContent="Marked as learned. It comes back for a review tomorrow to make sure."; }
+        });
+      }
 
       resetConversation();
     })();
