@@ -73,12 +73,25 @@ main.wrap{max-width:1480px}.kb{container-type:inline-size;max-width:1400px;margi
 .low svg{width:100%;max-width:280px;display:block;overflow:visible}#hr{justify-self:end}
 .say{text-align:center;min-height:76px;display:grid;place-content:center}
 #s1{font-size:clamp(18px,2.6vw,24px);font-weight:700;line-height:1.2}#s2{color:var(--soft);font-size:15px;margin-top:4px}
-.fing{transition:transform .1s}.fing rect{fill:#4f7c91;stroke:#0e4259;stroke-width:2}.fing ellipse{fill:var(--c)}.fing text{display:none;font:700 19px Archivo,sans-serif;fill:#14242c;text-anchor:middle}
-.fing.on{transform:translateY(-9px)}.fing.on rect{fill:var(--go);stroke:#fff;stroke-width:4}.fing.on ellipse{display:none}.fing.on text{display:block}.palm{fill:#4f7c91}
+.fing{transform-box:fill-box;transform-origin:50% 100%;transition:transform .14s cubic-bezier(.22,1,.36,1)}
+.fing rect{fill:url(#g-skin);stroke:#0e4259;stroke-width:2}.fing .shadow{fill:#000;stroke:none;opacity:.28;transition:transform .14s,opacity .14s}
+.fing .pad{stroke:rgb(255 255 255/.35)}.fing .nail{fill:rgb(255 255 255/.45)}
+.fing text{display:none;font:700 19px Archivo,sans-serif;fill:#14242c;text-anchor:middle}
+.fing.on{transform:translateY(-9px) rotate(var(--tilt))}.fing.on .shadow{transform:translate(3px,8px);opacity:.42}
+.fing.on .skin{fill:url(#g-go);stroke:#fff;stroke-width:4}.fing.on ellipse{display:none}.fing.on text{display:block}
+.palm{fill:url(#g-skin);stroke:rgb(255 255 255/.18);stroke-width:1.25}
 @media(max-width:620px){.low{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 24px;padding-inline:6px}.say{grid-column:1/-1;grid-row:1}}
 .tools{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;padding-top:22px;font-size:15px;color:var(--soft)}
 .tools label{display:flex;gap:8px;align-items:center;min-height:44px;color:var(--on)}.tools input{width:20px;height:20px;accent-color:var(--go)}
 </style>
+<svg width="0" height="0" style="position:absolute;pointer-events:none" aria-hidden="true"><defs>
+  <linearGradient id="g-skin" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7aa9be"/><stop offset=".52" stop-color="#4f7c91"/><stop offset="1" stop-color="#274656"/></linearGradient>
+  <linearGradient id="g-go" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe885"/><stop offset=".55" stop-color="#ffd23f"/><stop offset="1" stop-color="#d9a400"/></linearGradient>
+  <radialGradient id="g-pad-p" cx=".35" cy=".28" r=".7"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset=".45" style="stop-color:var(--p)"/><stop offset="1" style="stop-color:var(--p)"/></radialGradient>
+  <radialGradient id="g-pad-r" cx=".35" cy=".28" r=".7"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset=".45" style="stop-color:var(--r)"/><stop offset="1" style="stop-color:var(--r)"/></radialGradient>
+  <radialGradient id="g-pad-m" cx=".35" cy=".28" r=".7"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset=".45" style="stop-color:var(--m)"/><stop offset="1" style="stop-color:var(--m)"/></radialGradient>
+  <radialGradient id="g-pad-i" cx=".35" cy=".28" r=".7"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset=".45" style="stop-color:var(--i)"/><stop offset="1" style="stop-color:var(--i)"/></radialGradient>
+</defs></svg>
 <section class="case">
   <div class="kb" id="kb" aria-hidden="true"></div>
   <div class="low"><svg id="hl" viewBox="0 0 180 130" aria-hidden="true"></svg><div class="say" aria-live="polite"><div id="s1"></div><div id="s2"></div></div><svg id="hr" viewBox="0 0 180 130" aria-hidden="true"></svg></div>
@@ -132,9 +145,11 @@ const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 const face=k=>/^Key/.test(k.code)?`<span>${k.b}</span>`:k.b?`<span>${esc(k.b)}<br>${esc(k.a)}</span>`:`<small>${k.a}</small>`;
 $('kb').innerHTML=ROWS.map((r,y)=>`<div class="row">${y===4?'<div style="width:25%"></div>':''}${r.map(([c])=>{const k=K[c];return `<div class="k" data-k="${c}" style="width:${k.w/.15}%;--f:var(--${F[k.f][0]})"><div class="cap">${face(k)}${c==='KeyF'||c==='KeyJ'?'<u></u>':''}</div></div>`}).join('')}</div>`).join('');
 const el={};document.querySelectorAll('#kb .k').forEach(e=>el[e.dataset.k]=e);
-const hand=(svg,ids,flip)=>{const X=(x,w)=>flip?180-x-w:x;let s='';
-  ids.forEach((id,i)=>{const h=[54,76,86,74][i],x=X(6+i*28,25),y=98-h;s+=`<g class="fing" data-f="${id}" style="--c:var(--${F[id][0]})"><rect x="${x}" y="${y}" width="25" height="${h}" rx="12.5"/><ellipse cx="${x+12.5}" cy="${y+12}" rx="7" ry="8"/><text x="${x+12.5}" y="${y+22}"></text></g>`});
-  s+=`<rect class="palm" x="${X(6,109)}" y="84" width="109" height="44" rx="16"/><g class="fing" data-f="th" style="--c:var(--t)"><rect x="${X(102,62)}" y="93" width="62" height="24" rx="12" transform="rotate(${flip?26:-26} ${flip?68:112} 105)"/></g>`;$(svg).innerHTML=s};
+const hand=(svg,ids,flip)=>{const X=(x,w)=>flip?180-x-w:x,tilt=flip?'1.5deg':'-1.5deg';let s='';
+  ids.forEach((id,i)=>{const h=[54,76,86,74][i],x=X(6+i*28,25),y=98-h,cx=x+12.5,box=`width="25" height="${h}" rx="12.5"`;
+    s+=`<g class="fing" data-f="${id}" style="--tilt:${tilt}"><rect class="shadow" x="${x+3}" y="${y+4}" ${box}/><rect class="skin" x="${x}" y="${y}" ${box}/><ellipse class="pad" fill="url(#g-pad-${F[id][0]})" cx="${cx}" cy="${y+13}" rx="8" ry="8.5"/><ellipse class="nail" cx="${cx-1.5}" cy="${y+9}" rx="4" ry="2.5"/><text x="${cx}" y="${y+22}"></text></g>`});
+  const r=`width="62" height="24" rx="12" transform="rotate(${flip?26:-26} ${flip?68:112} 105)"`,tx=X(102,62);
+  s+=`<rect x="${X(6,109)+3}" y="89" width="109" height="44" rx="16" opacity=".28"/><rect class="palm" x="${X(6,109)}" y="84" width="109" height="44" rx="16"/><g class="fing" data-f="th" style="--tilt:0deg"><g class="shadow"><rect style="fill:#000;stroke:none" x="${tx+2}" y="98" ${r}/></g><rect class="skin" x="${tx}" y="93" ${r}/></g>`;$(svg).innerHTML=s};
 hand('hl',['lp','lr','lm','li'],0);hand('hr',['rp','rr','rm','ri'],1);
 
 const WORDS='a as ad add ask all fall fad sad dad lad lass salad flask alas half hall hash gas glad glass flag flash shall dash gash sash had has hag lag jag saga lake seed feed desk sled idea like life file field slide shield silk kiss dish fish skill hill ideal lead leaf jail said hide side less self rule fire ride hurry true rush user hero hare sure rare fur guide dust stay try yet they that this the light right title tight still stuff yard style study salt sugar grey twist wood slow follow would how work show word owl wish wide water window two low quit quiet quick quote pull paper people help open pilot equal square happy group voice move have over give live ever home some time made more make them more name moon number brown bring been both bank north not now noon being boat about table because back city crew course coffee chart child music check cable next text extra exact box fix six mix taxi expect zero size zone lazy prize amaze freeze puzzle dozen jazz maze great world place year good first never after think where every start under point small large story river ocean travel family market garden silver simple steady strong bright morning evening kitchen harbor engine signal machine captain weather station message journey'.split(' ');
