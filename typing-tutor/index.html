@@ -209,7 +209,7 @@ function start(editOwn){
   R.edit=box;if(!box)R.text=make(l);
   $('ownbox').hidden=!box;$('text').hidden=box||R.free||R.find;$('big').hidden=!R.free&&!R.find;$('wbox').hidden=R.find;$('done').hidden=true;$('big').textContent='';
   if(box)$('own').value=S.own;
-  $('lname').textContent=l.n+(R.find?S.find.g<GR.length?`, group ${S.find.g+1} of ${GR.length}`:', all 26 letters':'')+(l.t==='own'&&!box?`, part ${S.ownAt%chunks().length+1} of ${chunks().length}`:'');
+  $('lname').textContent=l.n+(R.find?(S.find.g<GR.length?`, group ${S.find.g+1} of ${GR.length}`:', all 26 letters')+`, ${sess(S.find.g)} of ${SESS} sessions passed`:'')+(l.t==='own'&&!box?`, part ${S.ownAt%chunks().length+1} of ${chunks().length}`:'');
   $('text').innerHTML=[...R.text].map(c=>`<span>${esc(c)}</span>`).join('');
   controls();stats();
   if(R.free)say('Press any key','It lights up here with the finger that owns it.');
@@ -242,9 +242,10 @@ function flash(code,c){const e=el[code];if(!e)return;clearTimeout(e.t);e.classLi
 
 // Find the Letter: recall drill on a blank keyboard. Letters are listed top row, home row, bottom row.
 const GR=['RFV','UJM','EDC','IK','WSX','OLP','QAZ','TGB','YHN'],AZ=GR.join('');
-const FAST=2000,known=c=>{const a=S.find.k[c]||[];return a.length>2&&a.slice(-3).every(t=>t&&t<=FAST)},nKnown=()=>[...AZ].filter(known).length;
+// A letter is known after STREAK fast hits in a row. A group unlocks when its letters are known and SESS finished rounds reached PASS percent.
+const FAST=2000,STREAK=5,PASS=90,SESS=3,sess=g=>Math.min(SESS,S.find.s?.[g]||0),known=c=>{const a=S.find.k[c]||[];return a.length>=STREAK&&a.slice(-STREAK).every(t=>t&&t<=FAST)},nKnown=()=>[...AZ].filter(known).length;
 const today=()=>{const d=new Date;return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-const pts=c=>(S.find.k[c]||[]).slice(-3).reduce((n,t)=>n+(t?t<=FAST?2:1:0),0);
+const pts=c=>(S.find.k[c]||[]).slice(-STREAK).reduce((n,t)=>n+(t?t<=FAST?2:1:0),0);
 function mix(a){a=[...a];for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}
   for(let i=1;i<a.length;i++)if(a[i]===a[i-1]){const j=a.findIndex((c,n)=>c!==a[i]&&a[n-1]!==a[i]&&a[n+1]!==a[i]);if(j>=0)[a[i],a[j]]=[a[j],a[i]]}return a}
 function findPlan(){const g=S.find.g;if(g>=GR.length)return mix(AZ);
@@ -273,14 +274,15 @@ function findKey(e,k){if(!k||e.code==='Tab')return;e.preventDefault();if(e.repea
   }else{flash(e.code,'miss');beep();missed();say(`You pressed ${nm(k.a)}`,route(k,R.cur.toLowerCase()))}}
 function findEnd(){clearTimeout(timer);R.over=true;clr('go','show');fingers();
   const f=S.find,g=f.g,all=g>=GR.length,acc=Math.round(R.right/R.asked*100),n=nKnown(),d=today(),prev=Object.keys(f.log).filter(x=>x<d).sort().at(-1);
-  let up=false;if(!all&&acc>=80&&[...GR[g]].every(known)){f.g++;up=true}
+  f.s??={};const had=sess(g);if(acc>=PASS)f.s[g]=had+1;const ss=sess(g);
+  let up=false;if(!all&&ss>=SESS&&[...GR[g]].every(known)){f.g++;up=true}
   f.log[d]=n;Object.keys(f.log).sort().slice(0,-60).forEach(x=>delete f.log[x]);
   const seen=[...GR.slice(0,g+1).join('')],bad=seen.filter(c=>!known(c)).sort((a,b)=>pts(a)-pts(b));
-  $('dh').textContent=all?`${R.right} of ${R.asked} found first time`:up?(f.g<GR.length?`You know ${[...GR[g]].join(', ')}. Next letters unlocked`:'All the letters unlocked'):`${acc}% found first time`;
-  $('dp').textContent=`You know ${n} of 26 letters${prev?`, compared with ${f.log[prev]} on ${new Date(prev+'T12:00').toLocaleDateString('en-US',{month:'short',day:'numeric'})}`:''}. `+(bad.length?`Still to work on: ${bad.slice(0,6).join(', ')}.`:all?'Every letter found in under 2 seconds.':'');
-  $('big').hidden=true;$('done').hidden=false;$('againB').hidden=true;$('nextB').textContent=(up&&f.g<GR.length?'Learn '+[...GR[f.g]].join(' '):up?'Try all 26':'Go again')+' (Enter)';next=()=>start();
+  $('dh').textContent=all?(ss>=SESS&&n===26?'You know the whole keyboard':`${R.right} of ${R.asked} found first time`):up?(f.g<GR.length?`You know ${[...GR[g]].join(', ')}. Next letters unlocked`:'All the letters unlocked'):`${acc}% found first time`;
+  $('dp').textContent=(up?'':ss>=SESS?`All ${SESS} sessions at ${PASS}% done. `:acc>=PASS?`Session ${ss} of ${SESS} at ${PASS}% or better. `:`This session needed ${PASS}% to count, so you're at ${ss} of ${SESS}. `)+`You know ${n} of 26 letters${prev?`, compared with ${f.log[prev]} on ${new Date(prev+'T12:00').toLocaleDateString('en-US',{month:'short',day:'numeric'})}`:''}. `+(bad.length?`Still to work on: ${bad.slice(0,6).join(', ')}.`:all?'Every letter found in under 2 seconds.':'');
+  $('lname').textContent=$('lname').textContent.replace(/, \d+ of \d+ sessions passed/,'');$('big').hidden=true;$('done').hidden=false;$('againB').hidden=true;$('nextB').textContent=(up&&f.g<GR.length?'Learn '+[...GR[f.g]].join(' '):up?'Try all 26':'Go again')+' (Enter)';next=()=>start();
   $('hands').style.display='none';seen.forEach(c=>el['Key'+c].classList.add('show',known(c)?'know':'weak'));
-  say('Your letter map','Blue: right three times running, under 2 seconds. Red: needs more practice.');save();progress()}
+  say('Your letter map','Blue: right five times running, under 2 seconds each. Red: needs more practice.');save();progress()}
 
 addEventListener('keydown',e=>{
   if(e.target.closest?.('button,select,textarea,input'))return;
